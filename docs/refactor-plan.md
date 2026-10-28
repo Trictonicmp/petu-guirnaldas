@@ -42,66 +42,68 @@ El nombre de la capa de Corel se exporta como `id` del grupo (los ids de `<path>
 
 ## Épicas y PBIs
 
+Estado: ⬜ pendiente · 🔄 en curso · ✅ hecho (se actualiza al avanzar).
+
 ### E0 · Spikes (bloqueantes)
 | PBI | Tareas | Criterio / tests |
 |---|---|---|
-| 0.1 SVG de Corel | Exportar 3 diseños reales con la convención; verificar ids, clases, gradientes, `clipPath`, imágenes embebidas | Parser lee ids esperados; test con SVG fixture en `tests/fixtures/` |
-| 0.2 CORS/ancho de banda de imágenes | Probar imgbb vs Supabase Storage: CORS, rasterizar a canvas, tiempos en 4G | Decisión documentada; imagen cruzada no "tiñe" el canvas |
-| 0.3 Rasterizado SVG→imagen en móvil | Sombras, máscaras, patrones, `foreignObject` no usar; probar Safari iOS y Chrome Android | Preview idéntico en ambos; tiempo < 300 ms por banderín |
-| 0.4 Fuentes | Elegir 6–10 Google Fonts; verificar glifos (ñ, acentos) y carga de TTF para opentype | Test: todos los glifos de español presentes |
+| ⬜ 0.1 SVG de Corel | Exportar 3 diseños reales con la convención; verificar ids, clases, gradientes, `clipPath`, imágenes embebidas | Parser lee ids esperados; test con SVG fixture en `tests/fixtures/` |
+| ⬜ 0.2 CORS/ancho de banda de imágenes | Probar imgbb vs Supabase Storage: CORS, rasterizar a canvas, tiempos en 4G | Decisión documentada; imagen cruzada no "tiñe" el canvas |
+| ⬜ 0.3 Rasterizado SVG→imagen en móvil | Sombras, máscaras, patrones, `foreignObject` no usar; probar Safari iOS y Chrome Android | Preview idéntico en ambos; tiempo < 300 ms por banderín |
+| ⬜ 0.4 Fuentes | Elegir 6–10 Google Fonts; verificar glifos (ñ, acentos) y carga de TTF para opentype | Test: todos los glifos de español presentes |
 
 ### E1 · Dominio: plantillas y overrides (puro, sin React)
 | PBI | Tareas | Tests |
 |---|---|---|
-| 1.1 Tipos y esquema | `domain/template/types.ts`, validador del manifest | Manifest válido/ inválido, capas duplicadas, kind desconocido |
-| 1.2 Reglas | Qué capas son editables, validar overrides contra plantilla (color en paleta, texto longitud, transform dentro de límites) | Tabla de casos por tipo de capa |
-| 1.3 Hash de configuración | Hash estable de `templateId@version + overrides` (clave de caché) | Mismo input → mismo hash; orden de claves irrelevante |
-| 1.4 Migración | v2 `{shape, designId, colorId}` → plantilla "día de muertos" + override de color; `share.ts` lee links viejos | Fixtures de links y localStorage antiguos; `tests/garland.test.ts` existente sigue verde |
+| ✅ 1.1 Tipos y esquema | `domain/template/types.ts`, validador del manifest | Manifest válido/ inválido, capas duplicadas, kind desconocido |
+| ✅ 1.2 Reglas | Qué capas son editables, validar overrides contra plantilla (color en paleta, texto longitud, transform dentro de límites) | Tabla de casos por tipo de capa |
+| ⬜ 1.3 Hash de configuración | Hash estable de `templateId@version + overrides` (clave de caché) | Mismo input → mismo hash; orden de claves irrelevante |
+| ⬜ 1.4 Migración | v2 `{shape, designId, colorId}` → plantilla "día de muertos" + override de color; `share.ts` lee links viejos | Fixtures de links y localStorage antiguos; `tests/garland.test.ts` existente sigue verde |
 
 ### E2 · Compositor y render
 | PBI | Tareas | Tests |
 |---|---|---|
-| 2.1 Compositor SVG | `render(template, overrides) → string SVG`; aplica color/patrón, inserta texto y foto con máscara, sombras por `elevation` | Snapshot de SVG por plantilla; ids sin colisión entre capas |
-| 2.2 Paletas y patrones | Paletas con fill sólido o gradiente (dorado, plateado, rosa); patrones (tela mascota, cuadros) | Cada paletteId resuelve; patrón escala |
-| 2.3 Rasterizador + caché | SVG→bitmap (canvas/OffscreenCanvas), caché por hash en memoria/IndexedDB, invalidación al editar | Cache hit no re-renderiza; cambio de override invalida |
-| 2.4 Texto a trazos | Reutilizar `opentype.js` para SVG de corte | Texto convertido a `<path>`; mismo bbox que el preview |
+| ⬜ 2.1 Compositor SVG | `render(template, overrides) → string SVG`; aplica color/patrón, inserta texto y foto con máscara, sombras por `elevation` | Snapshot de SVG por plantilla; ids sin colisión entre capas |
+| ⬜ 2.2 Paletas y patrones | Paletas con fill sólido o gradiente (dorado, plateado, rosa); patrones (tela mascota, cuadros) | Cada paletteId resuelve; patrón escala |
+| ⬜ 2.3 Rasterizador + caché | SVG→bitmap (canvas/OffscreenCanvas), caché por hash en memoria/IndexedDB, invalidación al editar | Cache hit no re-renderiza; cambio de override invalida |
+| ⬜ 2.4 Texto a trazos | Reutilizar `opentype.js` para SVG de corte | Texto convertido a `<path>`; mismo bbox que el preview |
 
 ### E3 · UI móvil
 | PBI | Tareas | Tests |
 |---|---|---|
-| 3.1 Layout | Guirnalda arriba, preview de banderín al centro, hoja inferior ~1/3 `dvh` | e2e a 375×667 y 390×844 |
-| 3.2 Hoja inferior | Slide-in desde abajo, handle central para minimizar, gestos sin conflicto con scroll (`touch-action`), `prefers-reduced-motion` | Abre al tocar banderín; minimiza/restaura; no tapa el preview |
-| 3.3 Pestañas por tipo de capa | Fluent `TabList`: Color, Patrón, Texto, Foto (solo las que la plantilla tenga) | Pestañas se generan del manifest |
-| 3.4 Editor de texto | Input, fuente, color; teclado virtual con `visualViewport` | Texto limitado a su área; no se pierde foco |
-| 3.5 Editor de foto | Subir, redimensionar en cliente (lado largo ~1600 px), mover/escalar/rotar con gestos (`@use-gesture/react`), sugerencia de calidad no bloqueante | Transform clamp cubre la máscara; foto grande se reduce; sin bloqueo por baja resolución |
-| 3.6 Carrusel con previews | Reemplazar `BanderinRenderer` por imagen cacheada | Placeholder mientras genera; sin parpadeo |
-| 3.7 Onboarding del editor | Nuevos pasos en `OnboardingProvider` enfocados al editor | Replay desde ayuda |
+| ⬜ 3.1 Layout | Guirnalda arriba, preview de banderín al centro, hoja inferior ~1/3 `dvh` | e2e a 375×667 y 390×844 |
+| ⬜ 3.2 Hoja inferior | Slide-in desde abajo, handle central para minimizar, gestos sin conflicto con scroll (`touch-action`), `prefers-reduced-motion` | Abre al tocar banderín; minimiza/restaura; no tapa el preview |
+| ⬜ 3.3 Pestañas por tipo de capa | Fluent `TabList`: Color, Patrón, Texto, Foto (solo las que la plantilla tenga) | Pestañas se generan del manifest |
+| ⬜ 3.4 Editor de texto | Input, fuente, color; teclado virtual con `visualViewport` | Texto limitado a su área; no se pierde foco |
+| ⬜ 3.5 Editor de foto | Subir, redimensionar en cliente (lado largo ~1600 px), mover/escalar/rotar con gestos (`@use-gesture/react`), sugerencia de calidad no bloqueante | Transform clamp cubre la máscara; foto grande se reduce; sin bloqueo por baja resolución |
+| ⬜ 3.6 Carrusel con previews | Reemplazar `BanderinRenderer` por imagen cacheada | Placeholder mientras genera; sin parpadeo |
+| ⬜ 3.7 Onboarding del editor | Nuevos pasos en `OnboardingProvider` enfocados al editor | Replay desde ayuda |
 
 ### E4 · Backend y pedidos (Supabase)
 | PBI | Tareas | Tests |
 |---|---|---|
-| 4.1 Esquema y RLS | Tabla `orders`, bucket `photos`; RLS: crear anónimo, leer por id corto | Políticas probadas con cliente anónimo |
-| 4.2 Subida de fotos | Subir imagen reducida, URL persistida en overrides | Fallo de red reintenta; offline muestra error claro |
-| 4.3 Guardar/cargar pedido | `orderId` corto en la URL; cargar items desde DB | Round-trip guardar→cargar idéntico |
-| 4.4 Exportación | ZIP: SVG compuesto, SVG de corte, fotos, `order.json`; adaptar `exportZip.ts` | Contenido del ZIP; texto en trazos |
-| 4.5 Límites | Cuotas, tamaño máximo, limpieza de fotos huérfanas | Job/ política documentada |
+| ⬜ 4.1 Esquema y RLS | Tabla `orders`, bucket `photos`; RLS: crear anónimo, leer por id corto | Políticas probadas con cliente anónimo |
+| ⬜ 4.2 Subida de fotos | Subir imagen reducida, URL persistida en overrides | Fallo de red reintenta; offline muestra error claro |
+| ⬜ 4.3 Guardar/cargar pedido | `orderId` corto en la URL; cargar items desde DB | Round-trip guardar→cargar idéntico |
+| ⬜ 4.4 Exportación | ZIP: SVG compuesto, SVG de corte, fotos, `order.json`; adaptar `exportZip.ts` | Contenido del ZIP; texto en trazos |
+| ⬜ 4.5 Límites | Cuotas, tamaño máximo, limpieza de fotos huérfanas | Job/ política documentada |
 
 ### E5 · Pipeline de contenido (sin deploy)
 | PBI | Tareas | Tests |
 |---|---|---|
-| 5.1 CLI de ingesta | `bun run content:ingest <svg>`: valida convención, SVGO, prefija clases/ids, quita metadata, genera manifest y miniatura | Fixtures válidos/ inválidos con mensajes claros |
-| 5.2 Catálogo | `catalog.json` versionado en Storage/CDN; la app lo lee en runtime con caché | Versión nueva visible sin deploy; fallback si falla red |
-| 5.3 Publicación | GitHub Action: valida y publica al hacer push al repo de contenido | Falla si el SVG viola la convención |
-| 5.4 Inmutabilidad | Plantilla `id@version`; pedidos viejos siguen renderizando con su versión | Test de carga de versión antigua |
+| ⬜ 5.1 CLI de ingesta | `bun run content:ingest <svg>`: valida convención, SVGO, prefija clases/ids, quita metadata, genera manifest y miniatura | Fixtures válidos/ inválidos con mensajes claros |
+| ⬜ 5.2 Catálogo | `catalog.json` versionado en Storage/CDN; la app lo lee en runtime con caché | Versión nueva visible sin deploy; fallback si falla red |
+| ⬜ 5.3 Publicación | GitHub Action: valida y publica al hacer push al repo de contenido | Falla si el SVG viola la convención |
+| ⬜ 5.4 Inmutabilidad | Plantilla `id@version`; pedidos viejos siguen renderizando con su versión | Test de carga de versión antigua |
 
 ### E6 · Temas y temporadas
 Sí conviene un sistema de temas, pero simple: un `season.json` remoto, sin lógica por temporada en el código.
 | PBI | Tareas | Tests |
 |---|---|---|
-| 6.1 Modelo | `{ id, from, to, fluentTokens, banner, popup, loader, collectionIds }` | Resolución de temporada activa por fecha (zona horaria México) |
-| 6.2 Aplicación | Tema Fluent por tokens, banner/popup, loader temático, lazy load de assets | Sin temporada → tema base; `?tema=` fuerza preview |
-| 6.3 Catálogo por colección | Filtrar diseños por temporada; ruta opcional `/temporada/:id` | Ruta carga colección correcta |
-| 6.4 Accesibilidad | `prefers-reduced-motion`, popups descartables y recordados | Popup no reaparece tras cerrar |
+| ⬜ 6.1 Modelo | `{ id, from, to, fluentTokens, banner, popup, loader, collectionIds }` | Resolución de temporada activa por fecha (zona horaria México) |
+| ⬜ 6.2 Aplicación | Tema Fluent por tokens, banner/popup, loader temático, lazy load de assets | Sin temporada → tema base; `?tema=` fuerza preview |
+| ⬜ 6.3 Catálogo por colección | Filtrar diseños por temporada; ruta opcional `/temporada/:id` | Ruta carga colección correcta |
+| ⬜ 6.4 Accesibilidad | `prefers-reduced-motion`, popups descartables y recordados | Popup no reaparece tras cerrar |
 
 ### E7 · Cierre
 Actualizar `docs/ARCHITECTURE.md`, regenerar grafo (`bun run graph` / `graph:check`), reglas de capas para los módulos nuevos (domain sigue puro), pasada de rendimiento en móvil gama baja.
