@@ -56,6 +56,9 @@ subgraph D["services"]
 E["assets.ts"]
 U["exportZip.ts"]
 V["whatsapp.ts"]
+1D["previewCache.ts"]
+1E["previewService.ts"]
+1F["rasterize.ts"]
 end
 subgraph H["store"]
 I["onboardingStore.ts"]
@@ -120,3 +123,7 @@ Z-->M
 1B-->T
 1B-->Y
 1B-->1C
+1E-->12
+1E-->16
+1E-->1D
+1E-->1F

@@ -71,6 +71,9 @@ flowchart LR
 | `services/exportZip.ts` | `downloadGarlandZip(...)` (opentype.js text + SVGs → ZIP) | colors, designs, types, assets |
 | `services/whatsapp.ts` | `buildWhatsAppMessage(orderNumber, items, shareUrl?)`, `getWhatsAppUrl(message, phone?)` | config/whatsapp, types |
 | `config/whatsapp.ts` | `whatsappConfig` | — |
+| `services/previewCache.ts` | `createPreviewCache({maxEntries,onEvict})`: LRU en memoria con dedupe de peticiones en curso | — |
+| `services/rasterize.ts` | `inlineExternalImages` (fotos → data URL, requiere CORS), `rasterizeSvgInBrowser` (SVG→canvas→PNG Blob), tipos `Rasterizer`/`DataUrlFetcher` | — |
+| `services/previewService.ts` | `createPreviewService(deps)` → `getPreviewUrl/getCachedUrl/clear`; compone SVG, incrusta fotos, rasteriza, cachea por `hashConfiguration + tamaño`, revoca object URLs al expulsar; `previewKey` | domain/render, domain/template, rasterize, previewCache |
 
 ## Key flows
 - **Share link:** `main.tsx` → `parseGarland(search)` → `garlandStore.loadGarland`. Outbound: `buildGarlandShareUrl` (used from App).
@@ -81,7 +84,7 @@ flowchart LR
 
 ## Tests
 `tests/garland.test.ts` (bun): colors, whatsapp, assets, migration, rules, share, store. Nota: el test de WhatsApp "Otro" falla desde antes del refactor.
-`tests/template.test.ts`: validación de manifest y overrides. `tests/template-legacy.test.ts`: hash y migración legacy. `tests/compose.test.ts`: compositor SVG. `tests/palettes.test.ts`: paletas por defecto.
+`tests/template.test.ts`: validación de manifest y overrides. `tests/template-legacy.test.ts`: hash y migración legacy. `tests/compose.test.ts`: compositor SVG. `tests/palettes.test.ts`: paletas por defecto. `tests/preview.test.ts`: caché, inlining de fotos y servicio de previews (con dobles, sin DOM).
 
 ## Related docs
 [migration-audit.md](./migration-audit.md), [svg-audit.md](./svg-audit.md)

@@ -65,7 +65,7 @@ Estado: ⬜ pendiente · 🔄 en curso · ✅ hecho (se actualiza al avanzar).
 |---|---|---|
 | ✅ 2.1 Compositor SVG | `render(template, overrides) → string SVG`; aplica color/patrón, inserta texto y foto con máscara, sombras por `elevation` | Snapshot de SVG por plantilla; ids sin colisión entre capas |
 | ✅ 2.2 Paletas y patrones | Paletas con fill sólido o gradiente (dorado, plateado, rosa); patrones (tela mascota, cuadros) | Cada paletteId resuelve; patrón escala |
-| ⬜ 2.3 Rasterizador + caché | SVG→bitmap (canvas/OffscreenCanvas), caché por hash en memoria/IndexedDB, invalidación al editar | Cache hit no re-renderiza; cambio de override invalida |
+| ✅ 2.3 Rasterizador + caché | SVG→bitmap (canvas/OffscreenCanvas), caché por hash en memoria/IndexedDB, invalidación al editar | Cache hit no re-renderiza; cambio de override invalida |
 | ⬜ 2.4 Texto a trazos | Reutilizar `opentype.js` para SVG de corte | Texto convertido a `<path>`; mismo bbox que el preview |
 
 ### E3 · UI móvil
