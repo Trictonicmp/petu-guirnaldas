@@ -1,0 +1,78 @@
+# Project Architecture Map
+
+> Living document. Read this **before** exploring the code. Update it in the same change whenever
+> components, hooks, stores, services or domain modules are added, moved, renamed or change responsibility.
+> Auto-generated import graph: [dependency-graph.mmd](./dependency-graph.mmd) (`bun run graph`).
+> Verify layering/cycles: `bun run graph:check`.
+
+**Stack:** React 19 + Vite + TypeScript, Fluent UI, TanStack Router (single `/` route), Zustand (persisted), opentype.js, tests with `bun test`.
+**Purpose:** Configurator for a garland ("guirnalda") of up to `MAX_BANDERINES` (10) banderines (pennants): pick shape/design/color per slot, share via URL, export ZIP, send order by WhatsApp.
+
+## Layers (allowed dependency direction →)
+
+```mermaid
+flowchart LR
+  app --> components --> store --> domain
+  components --> services --> domain
+  components --> domain
+  services --> config
+```
+
+`domain/` is pure (no React, no store, no services). Enforced by [.dependency-cruiser.cjs](../.dependency-cruiser.cjs).
+
+## Module map
+
+### app/
+| File | Role | Depends on |
+|---|---|---|
+| `main.tsx` | Entry. Providers: `FluentProvider`, `OnboardingProvider`, `RouterProvider`. Reads share param via `parseGarland` and calls `garlandStore.loadGarland`. | router, OnboardingProvider, share, garlandStore |
+| `app/router.tsx` | TanStack router, root + index route → `App`. Exports `router`. | App |
+| `app/App.tsx` | Main page/orchestrator: selected position, configurator open state, share/export/WhatsApp actions, help dialog. Uses `useNavigate/useSearch`. | designs, garlandStore, exportZip, whatsapp, GarlandCarousel, GarlandOverview, BanderinConfigurator, HelpDialog |
+
+### components/
+| Component | Role | Key deps |
+|---|---|---|
+| `garland/GarlandCarousel` | Scrollable slot list; select/duplicate position; props `items, onSelectPosition, onDuplicatePosition, scrollRequest` | colors, designs, `MAX_BANDERINES`, Onboarding, BanderinRenderer |
+| `garland/GarlandOverview` | Compact overview of all slots; props `items, onSelectPosition` | colors, types, BanderinRenderer |
+| `banderin/BanderinRenderer` | Renders a single banderin SVG (`item, color, index, className`) | types, designs.getDesign, assets (`getBanderinSvg`, `otherVariantSvg`) |
+| `configurator/BanderinConfigurator` | Panel to choose shape/design/color for a slot | colors, designs, helpTopics.otherDesignHint, assets.getDesignPreview, Onboarding hooks |
+| `help/HelpDialog` | Help dialog; `open, onClose, onReplayTutorial` | helpTopics |
+| `onboarding/OnboardingProvider` | Tutorial context. Exports `OnboardingStep`, `OnboardingProvider`, `useOnboarding`, `useOnboardingTarget(step)` | helpTopics, onboardingStore |
+
+### store/ (Zustand, persisted)
+| Store | State / actions | Persistence |
+|---|---|---|
+| `garlandStore.useGarlandStore` | `items: GarlandSlot[]`, `orderNumber`; `addItem`, `updateItem`, `duplicateItem`, `removeItem`, `loadGarland`, `resetGarland`, `setOrderNumber` (add/update return an error string via `validateGarlandItem`) | localStorage, version 2, `migrate → migrateGarlandState`, partialize `items, orderNumber` |
+| `onboardingStore.useOnboardingStore` | `hasCompleted`, `setHasCompleted` | key `petu-onboarding` |
+
+### domain/ (pure logic & data)
+| File | Exports |
+|---|---|
+| `garland/types.ts` | `GarlandShape` ('semi-circle' \| 'rectangle'), `GarlandItem`, `GarlandSlot` (item \| null), `Garland`, `MAX_BANDERINES` |
+| `garland/rules.ts` | `createEmptyGarlandSlots`, `getConfiguredCount`, `areGarlandSlotsComplete`, `getGarlandItemKey`, `validateGarlandItem` |
+| `garland/share.ts` | `serializeGarland`, `parseGarland`, `buildGarlandShareUrl(origin, slots, orderNumber?)` |
+| `garland/migration.ts` | `migrateGarlandState` (persisted-state upgrades) |
+| `designs/designs.ts` | `DesignType`, `Design`, `designs`, `getDesign(id)` |
+| `colors/colors.ts` | `GarlandColor`, `colors` |
+| `help/helpTopics.ts` | `helpTopics`, `otherDesignHint` |
+
+### services/ & config/
+| File | Exports | Deps |
+|---|---|---|
+| `services/assets.ts` | `getBanderinSvg(shape, designId)`, `otherVariantSvg`, `getDesignSilhouette`, `getDesignPreview(designId, type)` | domain types/designs |
+| `services/exportZip.ts` | `downloadGarlandZip(...)` (opentype.js text + SVGs → ZIP) | colors, designs, types, assets |
+| `services/whatsapp.ts` | `buildWhatsAppMessage(orderNumber, items, shareUrl?)`, `getWhatsAppUrl(message, phone?)` | config/whatsapp, types |
+| `config/whatsapp.ts` | `whatsappConfig` | — |
+
+## Key flows
+- **Share link:** `main.tsx` → `parseGarland(search)` → `garlandStore.loadGarland`. Outbound: `buildGarlandShareUrl` (used from App).
+- **Edit slot:** Carousel/Overview `onSelectPosition` → App state → `BanderinConfigurator` → `garlandStore.addItem/updateItem` (validated by `rules.validateGarlandItem`).
+- **Render:** `BanderinRenderer` ← `designs.getDesign` + `assets.getBanderinSvg` + `colors`.
+- **Order:** App → `whatsapp.buildWhatsAppMessage/getWhatsAppUrl`; ZIP: `exportZip.downloadGarlandZip`.
+- **Persisted-state change:** bump `version` in `garlandStore` and extend `migration.ts` (+ tests).
+
+## Tests
+`tests/garland.test.ts` (bun): colors, whatsapp, assets, migration, rules, share, store.
+
+## Related docs
+[migration-audit.md](./migration-audit.md), [svg-audit.md](./svg-audit.md)

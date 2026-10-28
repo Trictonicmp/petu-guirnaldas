@@ -1,0 +1,108 @@
+flowchart LR
+
+subgraph 0["src"]
+subgraph 1["app"]
+2["App.tsx"]
+10["router.tsx"]
+end
+subgraph 3["components"]
+subgraph 4["configurator"]
+5["BanderinConfigurator.tsx"]
+end
+subgraph F["onboarding"]
+G["OnboardingProvider.tsx"]
+end
+subgraph J["garland"]
+K["GarlandCarousel.tsx"]
+P["GarlandOverview.tsx"]
+end
+subgraph N["banderin"]
+O["BanderinRenderer.tsx"]
+end
+subgraph Q["help"]
+R["HelpDialog.tsx"]
+end
+end
+subgraph 6["domain"]
+subgraph 7["colors"]
+8["colors.ts"]
+end
+subgraph 9["designs"]
+A["designs.ts"]
+end
+subgraph B["help"]
+C["helpTopics.ts"]
+end
+subgraph L["garland"]
+M["types.ts"]
+S["rules.ts"]
+T["share.ts"]
+Z["migration.ts"]
+end
+end
+subgraph D["services"]
+E["assets.ts"]
+U["exportZip.ts"]
+V["whatsapp.ts"]
+end
+subgraph H["store"]
+I["onboardingStore.ts"]
+Y["garlandStore.ts"]
+end
+subgraph W["config"]
+X["whatsapp.ts"]
+end
+11["main.tsx"]
+12["styles.css"]
+end
+2-->5
+2-->K
+2-->P
+2-->R
+2-->G
+2-->A
+2-->S
+2-->T
+2-->M
+2-->U
+2-->V
+2-->Y
+5-->8
+5-->A
+5-->C
+5-->E
+5-->G
+G-->C
+G-->I
+K-->8
+K-->A
+K-->M
+K-->O
+K-->G
+O-->A
+O-->E
+P-->8
+P-->M
+P-->O
+R-->C
+S-->A
+S-->M
+T-->8
+T-->S
+T-->M
+U-->8
+U-->A
+U-->E
+V-->X
+Y-->Z
+Y-->S
+Y-->M
+Z-->8
+Z-->S
+Z-->M
+10-->2
+11-->10
+11-->G
+11-->T
+11-->Y
+11-->12
