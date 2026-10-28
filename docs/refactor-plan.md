@@ -82,9 +82,10 @@ Estado: ⬜ pendiente · 🔄 en curso · ✅ hecho (se actualiza al avanzar).
 ### E4 · Backend y pedidos (Supabase)
 | PBI | Tareas | Tests |
 |---|---|---|
-| ⬜ 4.1 Esquema y RLS | Tabla `orders`, bucket `photos`; RLS: crear anónimo, leer por id corto | Políticas probadas con cliente anónimo |
+| 🔄 4.1 Esquema y RLS | Tabla `orders` con RLS activo y **sin permisos directos** para `anon`; escritura solo vía función `create_order(items)` (valida JSON, tamaño, máx. 10 items, URLs solo del bucket, genera id aleatorio ≥10 caracteres) y lectura solo vía `get_order(id)`; sin update/delete desde cliente; bucket `photos`: lectura pública, subida con límite de tipo/tamaño, sin update/delete | Políticas probadas con cliente anónimo: no puede listar, editar ni borrar |
+| ⬜ 4.1b Anti-abuso | Turnstile en crear pedido/subir foto, Edge Function con rate limit por IP para la subida, spend cap y alertas de uso, Cloudflare delante del dominio, job de limpieza de huérfanos | Excede el límite → 429; sin token CAPTCHA → rechazo |
 | ⬜ 4.2 Subida de fotos | Subir imagen reducida, URL persistida en overrides | Fallo de red reintenta; offline muestra error claro |
-| ⬜ 4.3 Guardar/cargar pedido | `orderId` corto en la URL; cargar items desde DB | Round-trip guardar→cargar idéntico |
+| 🔄 4.3 Guardar/cargar pedido | `orderId` corto en la URL; cargar items desde DB | Round-trip guardar→cargar idéntico |
 | ⬜ 4.4 Exportación | ZIP: SVG compuesto, SVG de corte, fotos, `order.json`; adaptar `exportZip.ts` | Contenido del ZIP; texto en trazos |
 | ⬜ 4.5 Límites | Cuotas, tamaño máximo, limpieza de fotos huérfanas | Job/ política documentada |
 
