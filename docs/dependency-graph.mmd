@@ -42,13 +42,14 @@ end
 subgraph 11["render"]
 12["compose.ts"]
 13["fills.ts"]
+14["palettes.ts"]
 end
-subgraph 14["template"]
-15["hash.ts"]
-16["legacy.ts"]
-17["manifest.ts"]
-18["overrides.ts"]
-19["types.ts"]
+subgraph 15["template"]
+16["hash.ts"]
+17["legacy.ts"]
+18["manifest.ts"]
+19["overrides.ts"]
+1A["types.ts"]
 end
 end
 subgraph D["services"]
@@ -63,8 +64,8 @@ end
 subgraph W["config"]
 X["whatsapp.ts"]
 end
-1A["main.tsx"]
-1B["styles.css"]
+1B["main.tsx"]
+1C["styles.css"]
 end
 2-->5
 2-->K
@@ -113,9 +114,9 @@ Z-->S
 Z-->M
 10-->2
 12-->13
-18-->17
-1A-->10
-1A-->G
-1A-->T
-1A-->Y
-1A-->1B
+19-->18
+1B-->10
+1B-->G
+1B-->T
+1B-->Y
+1B-->1C
