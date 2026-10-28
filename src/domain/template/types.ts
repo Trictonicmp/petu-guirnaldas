@@ -40,6 +40,13 @@ export type LayerOverride =
 
 export type Overrides = Record<string, LayerOverride>
 
+export type ConfiguredBanderin = {
+  id: string
+  templateId: string
+  version: number
+  overrides: Overrides
+}
+
 export type Palettes = Record<string, readonly string[]>
 
 export type ValidationIssue = { path: string; code: string; message: string }

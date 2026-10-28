@@ -57,8 +57,8 @@ Estado: ⬜ pendiente · 🔄 en curso · ✅ hecho (se actualiza al avanzar).
 |---|---|---|
 | ✅ 1.1 Tipos y esquema | `domain/template/types.ts`, validador del manifest | Manifest válido/ inválido, capas duplicadas, kind desconocido |
 | ✅ 1.2 Reglas | Qué capas son editables, validar overrides contra plantilla (color en paleta, texto longitud, transform dentro de límites) | Tabla de casos por tipo de capa |
-| ⬜ 1.3 Hash de configuración | Hash estable de `templateId@version + overrides` (clave de caché) | Mismo input → mismo hash; orden de claves irrelevante |
-| ⬜ 1.4 Migración | v2 `{shape, designId, colorId}` → plantilla "día de muertos" + override de color; `share.ts` lee links viejos | Fixtures de links y localStorage antiguos; `tests/garland.test.ts` existente sigue verde |
+| ✅ 1.3 Hash de configuración | Hash estable de `templateId@version + overrides` (clave de caché) | Mismo input → mismo hash; orden de claves irrelevante |
+| ✅ 1.4 Migración | v2 `{shape, designId, colorId}` → plantilla "día de muertos" + override de color; `share.ts` lee links viejos | Fixtures de links y localStorage antiguos; `tests/garland.test.ts` existente sigue verde |
 
 ### E2 · Compositor y render
 | PBI | Tareas | Tests |

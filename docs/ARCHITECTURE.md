@@ -58,6 +58,8 @@ flowchart LR
 | `template/types.ts` | (refactor en curso) `Template`, `Layer` (kinds: fixed, mask, color, pattern, text, photo), `Overrides`, `Palettes`, `ValidationIssue` |
 | `template/manifest.ts` | `validateTemplate(template, palettes)`, `isEditableLayer`, `getLayerIdKind` (convención de ids `<kind>-<nombre>`) |
 | `template/overrides.ts` | `validateOverrides(template, overrides, palettes)`, `isValidPhotoTransform`, límites de escala de foto |
+| `template/hash.ts` | `hashConfiguration(templateId, version, overrides)` → clave de caché estable (orden de claves irrelevante) |
+| `template/legacy.ts` | `legacyItemToConfigured`, `legacySlotsToConfigured`: `GarlandItem` viejo → `ConfiguredBanderin` (template `legacy-<design>-<shape>`, overrides `color-banderin` y `text-nombre`) |
 
 ### services/ & config/
 | File | Exports | Deps |
@@ -76,7 +78,7 @@ flowchart LR
 
 ## Tests
 `tests/garland.test.ts` (bun): colors, whatsapp, assets, migration, rules, share, store. Nota: el test de WhatsApp "Otro" falla desde antes del refactor.
-`tests/template.test.ts`: validación de manifest y overrides.
+`tests/template.test.ts`: validación de manifest y overrides. `tests/template-legacy.test.ts`: hash y migración legacy.
 
 ## Related docs
 [migration-audit.md](./migration-audit.md), [svg-audit.md](./svg-audit.md)
