@@ -39,6 +39,11 @@ S["rules.ts"]
 T["share.ts"]
 Z["migration.ts"]
 end
+subgraph 11["template"]
+12["manifest.ts"]
+13["overrides.ts"]
+14["types.ts"]
+end
 end
 subgraph D["services"]
 E["assets.ts"]
@@ -52,8 +57,8 @@ end
 subgraph W["config"]
 X["whatsapp.ts"]
 end
-11["main.tsx"]
-12["styles.css"]
+15["main.tsx"]
+16["styles.css"]
 end
 2-->5
 2-->K
@@ -101,8 +106,9 @@ Z-->8
 Z-->S
 Z-->M
 10-->2
-11-->10
-11-->G
-11-->T
-11-->Y
-11-->12
+13-->12
+15-->10
+15-->G
+15-->T
+15-->Y
+15-->16

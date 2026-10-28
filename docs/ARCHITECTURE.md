@@ -55,6 +55,9 @@ flowchart LR
 | `designs/designs.ts` | `DesignType`, `Design`, `designs`, `getDesign(id)` |
 | `colors/colors.ts` | `GarlandColor`, `colors` |
 | `help/helpTopics.ts` | `helpTopics`, `otherDesignHint` |
+| `template/types.ts` | (refactor en curso) `Template`, `Layer` (kinds: fixed, mask, color, pattern, text, photo), `Overrides`, `Palettes`, `ValidationIssue` |
+| `template/manifest.ts` | `validateTemplate(template, palettes)`, `isEditableLayer`, `getLayerIdKind` (convención de ids `<kind>-<nombre>`) |
+| `template/overrides.ts` | `validateOverrides(template, overrides, palettes)`, `isValidPhotoTransform`, límites de escala de foto |
 
 ### services/ & config/
 | File | Exports | Deps |
@@ -72,7 +75,8 @@ flowchart LR
 - **Persisted-state change:** bump `version` in `garlandStore` and extend `migration.ts` (+ tests).
 
 ## Tests
-`tests/garland.test.ts` (bun): colors, whatsapp, assets, migration, rules, share, store.
+`tests/garland.test.ts` (bun): colors, whatsapp, assets, migration, rules, share, store. Nota: el test de WhatsApp "Otro" falla desde antes del refactor.
+`tests/template.test.ts`: validación de manifest y overrides.
 
 ## Related docs
 [migration-audit.md](./migration-audit.md), [svg-audit.md](./svg-audit.md)
