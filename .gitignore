@@ -7,3 +7,5 @@ vite.config.d.tsnode_modules
 
 .env
 .env.local
+
+supabase/.temp/
