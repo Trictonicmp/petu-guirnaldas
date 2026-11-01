@@ -19,6 +19,8 @@ export const getGarlandItemKey = (item: Omit<GarlandItem, 'id'>) =>
 export const validateGarlandItem = (item: Omit<GarlandItem, 'id'>) => {
   const design = getDesign(item.designId)
   if (!design || !design.supportedShapes.includes(item.shape)) return 'Ese diseño no está disponible para esta forma.'
+  const hasText = Boolean(item.customization?.name?.trim())
+  if (hasText && design.type !== 'name' && design.type !== 'other') return 'Este diseño no admite texto.'
   if (design.type === 'name' && !item.customization?.name?.trim()) return 'Ingresa un nombre.'
   if (design.type === 'name' && (item.customization?.name?.trim().length ?? 0) > 16) {
     return 'El nombre puede tener hasta 16 caracteres.'

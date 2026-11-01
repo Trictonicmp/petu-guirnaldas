@@ -1,4 +1,4 @@
-import type { Layer, LayerKind, Palettes, Rect, Template, ValidationIssue } from './types'
+import type { Layer, LayerKind, Overrides, Palettes, Rect, Template, TemplateCapability, ValidationIssue } from './types'
 
 const LAYER_KINDS: readonly LayerKind[] = ['fixed', 'color', 'pattern', 'text', 'photo', 'mask']
 const LAYER_ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)+$/
@@ -57,5 +57,55 @@ export function validateTemplate(template: Template, palettes: Palettes): Valida
     }
   }
 
+  issues.push(...validateCapabilities(template))
+
   return issues
+}
+
+function validateCapabilities(template: Template): ValidationIssue[] {
+  const capabilities = template.capabilities
+  if (!capabilities) return []
+
+  const issues: ValidationIssue[] = []
+  const add = (path: string, code: string, message: string) => issues.push({ path, code, message })
+  const layers = new Map((template.layers ?? []).map((layer) => [layer.id, layer]))
+  const capabilityIds = new Set<string>()
+  const covered = new Set<string>()
+
+  for (const [index, capability] of capabilities.entries()) {
+    const path = `capabilities[${index}]`
+
+    if (!capability.id) add(path, 'missing-capability-id', 'Capability id is required')
+    else if (capabilityIds.has(capability.id)) add(path, 'duplicate-capability', `Duplicate capability "${capability.id}"`)
+    capabilityIds.add(capability.id)
+    if (!capability.label?.trim()) add(path, 'missing-label', 'Capability label is required')
+    if (!capability.layerIds?.length) {
+      add(path, 'no-layers', 'Capability needs at least one layer')
+      continue
+    }
+    if ((capability.kind === 'text' || capability.kind === 'photo') && capability.layerIds.length !== 1) {
+      add(path, 'single-layer-only', `A ${capability.kind} capability controls exactly one layer`)
+    }
+
+    for (const layerId of capability.layerIds) {
+      const layer = layers.get(layerId)
+      if (!layer) add(path, 'unknown-layer', `Layer "${layerId}" not found`)
+      else if (layer.kind !== capability.kind) add(path, 'capability-kind-mismatch', `Layer "${layerId}" is "${layer.kind}", capability is "${capability.kind}"`)
+      if (covered.has(layerId)) add(path, 'layer-in-two-capabilities', `Layer "${layerId}" belongs to more than one capability`)
+      covered.add(layerId)
+    }
+  }
+
+  for (const layer of template.layers ?? []) {
+    if (isEditableLayer(layer) && !covered.has(layer.id)) add('capabilities', 'uncovered-layer', `Editable layer "${layer.id}" has no capability`)
+  }
+
+  return issues
+}
+
+// Capacidades obligatorias que aún no tienen valor: la capa de foto/texto sin override, o color sin elegir.
+export function getMissingCapabilities(template: Template, overrides: Overrides): TemplateCapability[] {
+  return (template.capabilities ?? []).filter(
+    (capability) => capability.required && capability.layerIds.some((layerId) => !overrides[layerId]),
+  )
 }

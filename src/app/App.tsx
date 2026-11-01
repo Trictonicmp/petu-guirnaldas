@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import {
   Badge,
   Button,
@@ -36,13 +36,17 @@ import GarlandCarousel from "../components/garland/GarlandCarousel";
 import GarlandOverview from "../components/garland/GarlandOverview";
 import BanderinConfigurator from "../components/configurator/BanderinConfigurator";
 import HelpDialog from "../components/help/HelpDialog";
+import DraftDialog from "./DraftDialog";
+import { useCollectionDraft } from "./useCollectionDraft";
 import {
   useOnboarding,
   useOnboardingTarget,
 } from "../components/onboarding/OnboardingProvider";
 
 export default function App() {
-  const { g, p } = useSearch({ from: "/" });
+  const { collectionSlug } = useParams({ from: "/$collectionSlug" });
+  const { g, p } = useSearch({ from: "/$collectionSlug" });
+  const { pendingDraft, continueDraft, discardDraft } = useCollectionDraft(collectionSlug, Boolean(g));
   const navigate = useNavigate();
   const items = useGarlandStore((state) => state.items);
   const orderNumber = useGarlandStore((state) => state.orderNumber);
@@ -76,18 +80,19 @@ export default function App() {
   const remaining = MAX_BANDERINES - total;
   const complete = areGarlandSlotsComplete(items);
   const editing = editingIndex !== undefined && Boolean(items[editingIndex]);
-  const shareUrl = buildGarlandShareUrl(window.location.origin, items, orderNumber);
+  const shareUrl = buildGarlandShareUrl(window.location.origin, items, orderNumber, `/${collectionSlug}`);
 
   useEffect(() => {
     const next = serializeGarland(items);
     if (next !== g)
       void navigate({
-        to: "/",
+        to: "/$collectionSlug",
+        params: { collectionSlug },
         search: { g: next, p },
         replace: true,
         resetScroll: false,
       });
-  }, [items, g, p, navigate]);
+  }, [items, g, p, collectionSlug, navigate]);
 
   useEffect(() => {
     // Solo los enlaces que traen número de pedido (?p=) permiten descargar el ZIP.
@@ -315,6 +320,8 @@ export default function App() {
       <footer className="footer-note">
         HECHO A MANO, HECHO PARA CELEBRAR <span>✳</span>
       </footer>
+
+      <DraftDialog draft={pendingDraft} onContinue={continueDraft} onDiscard={discardDraft} />
 
       {configuratorOpen && (
         <BanderinConfigurator

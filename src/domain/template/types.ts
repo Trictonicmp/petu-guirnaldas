@@ -23,11 +23,24 @@ export type PhotoLayer = LayerBase & { kind: 'photo'; area: Rect; maskLayerId?: 
 
 export type Layer = FixedLayer | MaskLayer | ColorLayer | PatternLayer | TextLayer | PhotoLayer
 
+export type EditableLayerKind = 'color' | 'pattern' | 'text' | 'photo'
+
+// Opción comercial que el cliente ve; agrupa capas sin duplicar su configuración (paleta, área, máscara).
+export type TemplateCapability = {
+  id: string
+  kind: EditableLayerKind
+  label: string
+  layerIds: string[]
+  required?: boolean
+}
+
 export type Template = {
   id: string
   version: number
   viewBox: string
   layers: Layer[]
+  season?: string
+  capabilities?: TemplateCapability[]
 }
 
 export type PhotoTransform = { x: number; y: number; scale: number; rotation: number }

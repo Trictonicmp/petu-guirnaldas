@@ -77,9 +77,9 @@ describe('legacy migration to layered items', () => {
   })
 
   test('old share links and persisted states still parse and migrate end to end', () => {
-    const slots = parseGarland('s:schnauzer:rosa:Luna,_,_,_,_,_,_,_,_,_')!
+    const slots = parseGarland('s:nombre:rosa:Luna,_,_,_,_,_,_,_,_,_')!
     const configured = legacySlotsToConfigured(slots)
-    expect(configured[0]?.templateId).toBe('legacy-schnauzer-semi-circle')
+    expect(configured[0]?.templateId).toBe('legacy-nombre-semi-circle')
     expect(configured[0]?.overrides['text-nombre']).toMatchObject({ text: 'Luna' })
 
     const persisted = migrateGarlandState({ items: [{ id: 'x', shape: 'rectangle', designId: 'huesos', colorId: 'rosa', quantity: 2 }] })

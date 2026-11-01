@@ -1,10 +1,6 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
 import { createEmptyGarlandSlots, validateGarlandItem } from '../domain/garland/rules'
 import { MAX_BANDERINES, type GarlandItem, type GarlandSlot } from '../domain/garland/types'
-import { migrateGarlandState } from '../domain/garland/migration'
-
-const STORAGE_KEY = 'petu-garland-config'
 
 type GarlandState = {
   items: GarlandSlot[]
@@ -13,12 +9,12 @@ type GarlandState = {
   updateItem: (index: number, item: Omit<GarlandItem, 'id'>) => string | undefined
   duplicateItem: (index: number) => number | undefined
   removeItem: (index: number) => void
-  loadGarland: (items: GarlandSlot[]) => void
+  loadGarland: (items: GarlandSlot[], orderNumber?: string) => void
   resetGarland: () => void
   setOrderNumber: (value: string) => void
 }
 
-export const useGarlandStore = create<GarlandState>()(persist((set, get) => ({
+export const useGarlandStore = create<GarlandState>()((set, get) => ({
   items: createEmptyGarlandSlots(),
   orderNumber: '',
   addItem: (index, item) => {
@@ -54,15 +50,7 @@ export const useGarlandStore = create<GarlandState>()(persist((set, get) => ({
     return targetIndex
   },
   removeItem: (index) => set((state) => ({ items: state.items.map((item, slotIndex) => slotIndex === index ? null : item) })),
-  loadGarland: (items) => set({ items }),
-  resetGarland: () => {
-    set({ items: createEmptyGarlandSlots(), orderNumber: '' })
-    if (typeof localStorage !== 'undefined') localStorage.removeItem(STORAGE_KEY)
-  },
+  loadGarland: (items, orderNumber = '') => set({ items, orderNumber }),
+  resetGarland: () => set({ items: createEmptyGarlandSlots(), orderNumber: '' }),
   setOrderNumber: (orderNumber) => set({ orderNumber }),
-}), {
-  name: STORAGE_KEY,
-  version: 2,
-  migrate: (persistedState) => migrateGarlandState(persistedState),
-  partialize: ({ items, orderNumber }) => ({ items, orderNumber }),
 }))

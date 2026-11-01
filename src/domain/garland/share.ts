@@ -44,9 +44,9 @@ export function parseGarland(value: unknown): GarlandSlot[] | undefined {
   return slots.some(Boolean) ? slots : undefined
 }
 
-export function buildGarlandShareUrl(origin: string, slots: GarlandSlot[], orderNumber?: string): string {
+export function buildGarlandShareUrl(origin: string, slots: GarlandSlot[], orderNumber?: string, path = '/'): string {
   const garland = serializeGarland(slots)
-  if (!garland) return `${origin}/`
+  if (!garland) return `${origin}${path}`
   const order = orderNumber?.trim().replace(/^#/, '')
-  return `${origin}/?g=${encodeURIComponent(garland)}${order ? `&p=${encodeURIComponent(order)}` : ''}`
+  return `${origin}${path}?g=${encodeURIComponent(garland)}${order ? `&p=${encodeURIComponent(order)}` : ''}`
 }
