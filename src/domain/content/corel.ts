@@ -2,9 +2,7 @@ import type { LayerAssets } from '../render/compose'
 import type { Layer, Template, ValidationIssue } from '../template/types'
 
 export type CorelLayerSpec = { sourceId: string; layer: Layer }
-
 export type CorelTemplateSpec = { id: string; version: number; layers: CorelLayerSpec[] }
-
 export type CorelImport = {
   template: Template
   assets: LayerAssets
@@ -14,7 +12,6 @@ export type CorelImport = {
 
 type SourcePath = { d: string; fill?: string }
 type SourceGroup = { id: string; paths: SourcePath[] }
-
 const ALLOWED_PATH_ATTRIBUTES = new Set(['id', 'class', 'd'])
 
 const attributes = (source: string) => {
@@ -55,15 +52,13 @@ const parseGroups = (svg: string, issues: ValidationIssue[]) => {
   return groups
 }
 
-const dimension = (svg: string, name: 'width' | 'height') => Number(svg.match(new RegExp(`<svg[^>]*\\s${name}="([\\d.]+)mm"`))?.[1]) || 0
+const dimension = (svg: string, name: 'width' | 'height') =>
+  Number(svg.match(new RegExp(`<svg[^>]*\\s${name}="([\\d.]+)mm"`))?.[1]) || 0
 
-// Normaliza un SVG exportado por CorelDRAW: quita metadatos, ids y clases y deja solo <path d>, para que
-// el compositor controle el relleno. Los fills de capas fijas se resuelven desde las clases CSS.
 export function importCorelSvg(svg: string, spec: CorelTemplateSpec): CorelImport {
   const issues: ValidationIssue[] = []
   const viewBox = svg.match(/<svg[^>]*\sviewBox="([^"]+)"/)?.[1]
   if (!viewBox) issues.push({ path: 'svg', code: 'missing-viewbox', message: 'The SVG has no viewBox' })
-
   const groups = new Map(parseGroups(svg, issues).map((group) => [group.id, group]))
   const used = new Set<string>()
   const assets: LayerAssets = {}
@@ -93,14 +88,9 @@ export function importCorelSvg(svg: string, spec: CorelTemplateSpec): CorelImpor
   }
 
   return {
-    template: { id: spec.id, version: spec.version, viewBox: viewBox ?? '', layers: spec.layers.map((entry) => entry.layer) },
+    template: { id: spec.id, version: spec.version, viewBox: viewBox ?? '', layers: spec.layers.map(({ layer }) => layer) },
     assets,
     size: { widthMm: dimension(svg, 'width'), heightMm: dimension(svg, 'height') },
     issues,
   }
-}
-
-// Píxeles necesarios para imprimir un área del viewBox a cierta densidad.
-export function requiredPixels(areaUnits: number, viewBoxWidth: number, widthMm: number, ppi = 300) {
-  return Math.ceil((areaUnits / viewBoxWidth) * (widthMm / 25.4) * ppi)
 }

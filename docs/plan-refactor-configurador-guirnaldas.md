@@ -494,6 +494,11 @@ versión.
 
 Cuando la herramienta Foto está activa:
 
+-   Mostrar sobre la vista previa un marco de selección alineado con el
+    contenido fotográfico y ocho handles (esquinas y centros de borde)
+    para redimensionarlo.
+-   Arrastrar dentro del marco mueve la fotografía; arrastrar sus handles
+    cambia el zoom sin deformarla.
 -   La fotografía debe mostrar un indicador visual de selección.
 -   Los handles deben representar el contenido fotográfico, no la
     máscara.
@@ -1221,6 +1226,11 @@ sus dependencias.
 
 **Criterio:** parser capaz de leer los IDs esperados y pruebas con
 fixtures reales.
+
+La esfera navideña de prueba puede abrirse en `/navidad-2026` para
+validar visualmente el importador y el compositor. Esta ruta es una
+integración temprana, no sustituye la auditoría con al menos tres
+diseños ni completa la UI de E3.
 
 ### PBI 0.2 --- CORS y ancho de banda de imágenes
 

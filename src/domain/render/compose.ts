@@ -1,3 +1,4 @@
+import { photoCoverSize } from './photoFrame'
 import type { Layer, Overrides, PhotoLayer, Rect, Template, TextLayer } from '../template/types'
 import { escapeXml, gradientMarkup, type FillDef, type RenderContext } from './fills'
 
@@ -78,7 +79,8 @@ export function composeSvg(
     const cx = layer.area.x + layer.area.width / 2
     const cy = layer.area.y + layer.area.height / 2
     const transform = `translate(${round(cx + x)} ${round(cy + y)}) rotate(${round(rotation)}) scale(${round(scale)}) translate(${round(-cx)} ${round(-cy)})`
-    const image = `<image href="${escapeXml(override.url)}" x="${layer.area.x}" y="${layer.area.y}" width="${layer.area.width}" height="${layer.area.height}" preserveAspectRatio="xMidYMid slice"/>`
+    const size = photoCoverSize(layer.area, override.aspect)
+    const image = `<image href="${escapeXml(override.url)}" x="${round(cx - size.width / 2)}" y="${round(cy - size.height / 2)}" width="${round(size.width)}" height="${round(size.height)}" preserveAspectRatio="none"/>`
     group(layer, `<g transform="${transform}">${image}</g>`, ` clip-path="url(#${clipId})"`)
   }
 

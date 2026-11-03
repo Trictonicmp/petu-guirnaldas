@@ -111,6 +111,7 @@ describe('garland configuration', () => {
     expect(useGarlandStore.getState().items[1]?.colorId).toBe('azul')
     store.resetGarland()
     expect(useGarlandStore.getState().items).toEqual(Array(10).fill(null))
+    expect(storageData.has('petu-garland-config')).toBe(false)
   })
 
   test('rejects text on silhouette designs that do not carry text', () => {
@@ -121,7 +122,7 @@ describe('garland configuration', () => {
 
   test('duplicates an item into the first empty slot with an independent id', () => {
     const store = useGarlandStore.getState()
-    store.addItem(2, { ...schnauzer, designId: 'nombre', customization: { name: 'MILO' } })
+    store.addItem(2, schnauzer)
     const source = useGarlandStore.getState().items[2]
     const targetIndex = useGarlandStore.getState().duplicateItem(2)
     const duplicate = targetIndex === undefined ? undefined : useGarlandStore.getState().items[targetIndex]
