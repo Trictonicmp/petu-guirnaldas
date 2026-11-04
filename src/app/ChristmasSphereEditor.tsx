@@ -23,22 +23,20 @@ import {
   ChevronUpRegular,
   ColorRegular,
   DeleteRegular,
+  GridRegular,
   ImageRegular,
   MoreHorizontalRegular,
   TextFontRegular,
 } from '@fluentui/react-icons'
-import { christmasSpherePhotoArea, importChristmasSphere } from '../domain/content/christmasSphere'
+import { christmasDesigns, defaultOverrides, type DesignEntry } from '../domain/content/designs'
 import { composeSvg, textFitsMinSize } from '../domain/render/compose'
 import { photoCoverSize, photoEffectiveDpi } from '../domain/render/photoFrame'
 import { embedFonts, type EmbeddedFont } from '../services/fontEmbed'
 import { prepareEditPhoto } from '../services/photoImport'
 import { defaultRenderContext } from '../domain/render/palettes'
 import type { CorelImport } from '../domain/content/corel'
-import type { Overrides, PhotoTransform, TextLayer } from '../domain/template/types'
+import type { Overrides, PhotoLayer, PhotoTransform, Rect, TextLayer } from '../domain/template/types'
 
-const EDITING_SVG = '/assets/christmas/esferas navidad petu.svg'
-const PHOTO_LAYER_ID = 'photo-foto'
-const TEXT_LAYER_ID = 'text-nombre'
 const sphereFonts = [
   { id: 'guirnaldas', label: 'Guirnaldas', family: 'Guirnaldas Font', url: '/assets/fonts/Guirnaldas-font.ttf' },
   { id: 'badger', label: 'Badger Script', family: 'Badger Script', url: '/assets/fonts/badger-script.ttf' },
@@ -57,26 +55,21 @@ const textColors = [
 const initialText: { text: string; fontId: string; colorId: string } = { text: '', fontId: 'guirnaldas', colorId: 'blanco' }
 const MIN_SCALE = 1
 const MAX_SCALE = 3
-const SPHERE_UNITS_PER_MM = 1282.38 / 84.7531
-const colors = {
-  papeles: [
-    { id: 'verde-pino', label: 'Verde pino' },
-    { id: 'verde-claro', label: 'Verde claro' },
-    { id: 'rojo', label: 'Rojo' },
-    { id: 'azul', label: 'Azul' },
-    { id: 'blanco', label: 'Blanco' },
-    { id: 'kraft', label: 'Kraft' },
-  ],
-  metalicos: [
-    { id: 'dorado', label: 'Dorado' },
-    { id: 'plateado', label: 'Plateado' },
-    { id: 'rosa', label: 'Rosa' },
-    { id: 'rojo-metalico', label: 'Rojo metálico' },
-  ],
+const colorLabels: Record<string, string> = {
+  'verde-pino': 'Verde pino',
+  'verde-claro': 'Verde claro',
+  rojo: 'Rojo',
+  azul: 'Azul',
+  blanco: 'Blanco',
+  kraft: 'Kraft',
+  dorado: 'Dorado',
+  plateado: 'Plateado',
+  rosa: 'Rosa',
+  'rojo-metalico': 'Rojo metálico',
 }
 
-type SphereTab = 'colors' | 'text' | 'photo'
-const tabLabels: Record<SphereTab, string> = { colors: 'Colores', text: 'Texto', photo: 'Foto' }
+type SphereTab = 'design' | 'colors' | 'text' | 'photo'
+const tabLabels: Record<SphereTab, string> = { design: 'Diseño', colors: 'Colores', text: 'Texto', photo: 'Foto' }
 type Point = { x: number; y: number }
 type DragState = { pointerId: number; point: Point }
 type ResizeState = {
@@ -90,21 +83,20 @@ type ResizeState = {
 type SphereTabOption = { value: SphereTab; label: string; icon: React.ReactElement }
 
 const initialPhotoTransform: PhotoTransform = { x: 0, y: 0, scale: 1, rotation: 0 }
-const initialOverrides: Overrides = {
-  'color-verde': { kind: 'color', optionId: 'verde-claro' },
-  'color-mono': { kind: 'color', optionId: 'rojo-metalico' },
-}
 const allSphereTabs: SphereTabOption[] = [
+  { value: 'design', label: 'Diseño', icon: <GridRegular /> },
   { value: 'colors', label: 'Colores', icon: <ColorRegular /> },
   { value: 'text', label: 'Texto', icon: <TextFontRegular /> },
   { value: 'photo', label: 'Foto', icon: <ImageRegular /> },
 ]
 
-function clampPhoto(transform: PhotoTransform, aspect: number): PhotoTransform {
+const noPhotoArea: Rect = { x: 0, y: 0, width: 1, height: 1 }
+
+function clampPhoto(transform: PhotoTransform, aspect: number, area: Rect): PhotoTransform {
   const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, transform.scale))
-  const size = photoCoverSize(christmasSpherePhotoArea, aspect)
-  const maxX = Math.max(0, (size.width * scale - christmasSpherePhotoArea.width) / 2)
-  const maxY = Math.max(0, (size.height * scale - christmasSpherePhotoArea.height) / 2)
+  const size = photoCoverSize(area, aspect)
+  const maxX = Math.max(0, (size.width * scale - area.width) / 2)
+  const maxY = Math.max(0, (size.height * scale - area.height) / 2)
   return {
     x: Math.min(maxX, Math.max(-maxX, transform.x)),
     y: Math.min(maxY, Math.max(-maxY, transform.y)),
@@ -120,11 +112,18 @@ function getSwatchColor(paletteId: string, optionId: string) {
 }
 
 export default function ChristmasSphereEditor() {
-  const [imported, setImported] = useState<CorelImport>()
+  const [imports, setImports] = useState<Record<string, CorelImport>>({})
+  const [designId, setDesignId] = useState(christmasDesigns[0].id)
   const [loadError, setLoadError] = useState('')
   const [photoError, setPhotoError] = useState('')
-  const [overrides, setOverrides] = useState<Overrides>(initialOverrides)
-  const [activeTab, setActiveTab] = useState<SphereTab>('colors')
+  const [overridesByDesign, setOverridesByDesign] = useState<Record<string, Overrides>>({})
+  const design: DesignEntry = christmasDesigns.find(({ id }) => id === designId) ?? christmasDesigns[0]
+  const imported = imports[design.id]
+  const overrides = useMemo(() => overridesByDesign[design.id] ?? defaultOverrides(design), [overridesByDesign, design])
+  const setOverrides = (update: (current: Overrides) => Overrides) => {
+    setOverridesByDesign((all) => ({ ...all, [design.id]: update(all[design.id] ?? defaultOverrides(design)) }))
+  }
+  const [activeTab, setActiveTab] = useState<SphereTab>('design')
   const [toolbarOpen, setToolbarOpen] = useState(true)
   const [overflowTabs, setOverflowTabs] = useState<SphereTab[]>([])
   const tabRow = useRef<HTMLDivElement>(null)
@@ -135,10 +134,22 @@ export default function ChristmasSphereEditor() {
   const resize = useRef<ResizeState | undefined>(undefined)
   const activePointers = useRef(new Map<number, Point>())
   const pinch = useRef<{ distance: number; scale: number } | undefined>(undefined)
+  const textLayer = imported?.template.layers.find((layer): layer is TextLayer => layer.kind === 'text')
+  const photoLayer = imported?.template.layers.find((layer): layer is PhotoLayer => layer.kind === 'photo')
+  const TEXT_LAYER_ID = textLayer?.id ?? ''
+  const PHOTO_LAYER_ID = photoLayer?.id ?? ''
+  const photoArea = photoLayer?.area ?? noPhotoArea
   const sphereTabs = useMemo(
-    () => allSphereTabs.filter(({ value }) => value !== 'text' || imported?.template.layers.some((layer) => layer.id === TEXT_LAYER_ID)),
-    [imported],
+    () => allSphereTabs.filter(({ value }) =>
+      value === 'design' ||
+      (value === 'colors' && design.colorControls.length > 0) ||
+      (value === 'text' && textLayer) ||
+      (value === 'photo' && photoLayer)),
+    [design, textLayer, photoLayer],
   )
+  useEffect(() => {
+    if (!sphereTabs.some(({ value }) => value === activeTab)) setActiveTab('design')
+  }, [sphereTabs, activeTab])
 
   useLayoutEffect(() => {
     const row = tabRow.current
@@ -184,17 +195,18 @@ export default function ChristmasSphereEditor() {
     for (const element of tabElements.current.values()) observer.observe(element)
     updateOverflow()
     return () => observer.disconnect()
-  }, [activeTab, imported])
+  }, [activeTab, sphereTabs])
 
   useEffect(() => {
     const controller = new AbortController()
-    void fetch(EDITING_SVG, { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`No se pudo cargar la plantilla (${response.status}).`)
-        const result = importChristmasSphere(await response.text())
-        if (result.issues.length) throw new Error(result.issues.map(({ message }) => message).join(' '))
-        setImported(result)
-      })
+    void Promise.all(christmasDesigns.map(async (entry) => {
+      const response = await fetch(entry.svgUrl, { signal: controller.signal })
+      if (!response.ok) throw new Error(`No se pudo cargar la plantilla (${response.status}).`)
+      const result = entry.importSvg(await response.text())
+      if (result.issues.length) throw new Error(result.issues.map(({ message }) => message).join(' '))
+      return [entry.id, result] as const
+    }))
+      .then((entries) => setImports(Object.fromEntries(entries)))
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : 'No se pudo cargar la plantilla.')
       })
@@ -202,9 +214,20 @@ export default function ChristmasSphereEditor() {
   }, [])
 
   const composed = useMemo(
-    () => imported ? composeSvg(imported.template, imported.assets, overrides, sphereRenderContext, 'sphere') : '',
-    [imported, overrides],
+    () => imported ? composeSvg(imported.template, imported.assets, overrides, sphereRenderContext, design.id) : '',
+    [imported, overrides, design],
   )
+  const [thumbnails, setThumbnails] = useState<Record<string, string>>({})
+  useEffect(() => {
+    const urls = Object.fromEntries(christmasDesigns.flatMap((entry) => {
+      const source = imports[entry.id]
+      if (!source) return []
+      const svg = composeSvg(source.template, source.assets, defaultOverrides(entry), sphereRenderContext, `thumb-${entry.id}`)
+      return [[entry.id, URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }))]]
+    }))
+    setThumbnails(urls)
+    return () => Object.values(urls).forEach((url) => URL.revokeObjectURL(url))
+  }, [imports])
   const [previewUrl, setPreviewUrl] = useState('')
   useEffect(() => {
     if (!composed) {
@@ -240,7 +263,6 @@ export default function ChristmasSphereEditor() {
     }
   }, [])
 
-  const textLayer = imported?.template.layers.find((layer): layer is TextLayer => layer.id === TEXT_LAYER_ID)
   const textOverride = overrides[TEXT_LAYER_ID]
   const textState = textOverride?.kind === 'text' ? textOverride : initialText
   const setText = (patch: Partial<typeof initialText>) => {
@@ -258,16 +280,16 @@ export default function ChristmasSphereEditor() {
   const photoTransform = photo?.kind === 'photo' ? photo.transform : initialPhotoTransform
 
   const photoAspect = photo?.kind === 'photo' ? photo.aspect ?? 1 : 1
-  const photoSize = photoCoverSize(christmasSpherePhotoArea, photoAspect)
+  const photoSize = photoCoverSize(photoArea, photoAspect)
   const photoDpi = photo?.kind === 'photo' && photo.sourceWidth
-    ? photoEffectiveDpi(photo.sourceWidth, photoSize.width, photoTransform.scale, SPHERE_UNITS_PER_MM)
+    ? photoEffectiveDpi(photo.sourceWidth, photoSize.width, photoTransform.scale, design.unitsPerMm)
     : undefined
 
   const updatePhotoTransform = (next: PhotoTransform) => {
     setOverrides((current) => {
       const currentPhoto = current[PHOTO_LAYER_ID]
       if (currentPhoto?.kind !== 'photo') return current
-      return { ...current, [PHOTO_LAYER_ID]: { ...currentPhoto, transform: clampPhoto(next, currentPhoto.aspect ?? 1) } }
+      return { ...current, [PHOTO_LAYER_ID]: { ...currentPhoto, transform: clampPhoto(next, currentPhoto.aspect ?? 1, photoArea) } }
     })
   }
 
@@ -314,8 +336,8 @@ export default function ChristmasSphereEditor() {
     if (target) {
       const handle = target.dataset.photoHandle ?? ''
       const axis = handle === 'e' || handle === 'w' ? 'x' : handle === 'n' || handle === 's' ? 'y' : 'diagonal'
-      const centerX = christmasSpherePhotoArea.x + christmasSpherePhotoArea.width / 2 + photoTransform.x
-      const centerY = christmasSpherePhotoArea.y + christmasSpherePhotoArea.height / 2 + photoTransform.y
+      const centerX = photoArea.x + photoArea.width / 2 + photoTransform.x
+      const centerY = photoArea.y + photoArea.height / 2 + photoTransform.y
       const dx = point.x - centerX
       const dy = point.y - centerY
       const startDistance = axis === 'x' ? Math.abs(dx) : axis === 'y' ? Math.abs(dy) : Math.hypot(dx, dy)
@@ -326,9 +348,9 @@ export default function ChristmasSphereEditor() {
       return
     }
 
-    const centerX = christmasSpherePhotoArea.x + christmasSpherePhotoArea.width / 2
-    const centerY = christmasSpherePhotoArea.y + christmasSpherePhotoArea.height / 2
-    const radius = christmasSpherePhotoArea.width / 2
+    const centerX = photoArea.x + photoArea.width / 2
+    const centerY = photoArea.y + photoArea.height / 2
+    const radius = photoArea.width / 2
     if ((point.x - centerX) ** 2 + (point.y - centerY) ** 2 > radius ** 2) return
     event.currentTarget.setPointerCapture(event.pointerId)
     activePointers.current.set(event.pointerId, point)
@@ -383,8 +405,8 @@ export default function ChristmasSphereEditor() {
 
   const viewBox = imported?.template.viewBox.split(/\s+/).map(Number) ?? [0, 0, 1, 1]
   const photoBoxStyle: React.CSSProperties = {
-    left: `${(christmasSpherePhotoArea.x + christmasSpherePhotoArea.width / 2 + photoTransform.x - photoSize.width * photoTransform.scale / 2) / viewBox[2] * 100}%`,
-    top: `${(christmasSpherePhotoArea.y + christmasSpherePhotoArea.height / 2 + photoTransform.y - photoSize.height * photoTransform.scale / 2) / viewBox[3] * 100}%`,
+    left: `${(photoArea.x + photoArea.width / 2 + photoTransform.x - photoSize.width * photoTransform.scale / 2) / viewBox[2] * 100}%`,
+    top: `${(photoArea.y + photoArea.height / 2 + photoTransform.y - photoSize.height * photoTransform.scale / 2) / viewBox[3] * 100}%`,
     width: `${photoSize.width * photoTransform.scale / viewBox[2] * 100}%`,
     height: `${photoSize.height * photoTransform.scale / viewBox[3] * 100}%`,
   }
@@ -395,7 +417,7 @@ export default function ChristmasSphereEditor() {
         <Link to="/" className="sphere-back-link">← Volver al configurador</Link>
         <div>
           <p className="eyebrow">PRUEBA DEL CONFIGURADOR POR CAPAS</p>
-          <h1>Esfera navideña</h1>
+          <h1>Navidad · {design.name}</h1>
         </div>
         <Button appearance="subtle" aria-label="Ayuda">?</Button>
       </header>
@@ -452,7 +474,7 @@ export default function ChristmasSphereEditor() {
                 className="sphere-tabs"
                 selectedValue={activeTab}
                 onTabSelect={(_, data) => {
-                  if (data.value === 'colors' || data.value === 'text' || data.value === 'photo') setActiveTab(data.value)
+                  if (data.value === 'design' || data.value === 'colors' || data.value === 'text' || data.value === 'photo') setActiveTab(data.value)
                 }}
               >
                 {sphereTabs.map(({ value, label, icon }) => (
@@ -544,34 +566,53 @@ export default function ChristmasSphereEditor() {
                 </div>
               ) : activeTab === 'colors' ? (
                 <div className="sphere-color-content">
-                  <section className="sphere-palette">
-                    <h2>Color del papel</h2>
-                    <Toolbar aria-label="Colores del papel" size="small">
-                      {colors.papeles.map(({ id, label }) => (
-                        <ToolbarButton
-                          key={id}
-                          aria-label={label}
-                          aria-pressed={overrides['color-verde']?.kind === 'color' && overrides['color-verde'].optionId === id}
-                          icon={<span className="sphere-swatch-icon" style={{ backgroundColor: getSwatchColor('papeles', id) }} />}
-                          onClick={() => setColor('color-verde', id)}
-                        />
-                      ))}
-                    </Toolbar>
-                  </section>
-                  <section className="sphere-palette">
-                    <h2>Color del moño</h2>
-                    <Toolbar aria-label="Colores del moño" size="small">
-                      {colors.metalicos.map(({ id, label }) => (
-                        <ToolbarButton
-                          key={id}
-                          aria-label={label}
-                          aria-pressed={overrides['color-mono']?.kind === 'color' && overrides['color-mono'].optionId === id}
-                          icon={<span className="sphere-swatch-icon" style={{ background: `linear-gradient(135deg, ${getSwatchColor('metalicos', id)}, white, ${getSwatchColor('metalicos', id)})` }} />}
-                          onClick={() => setColor('color-mono', id)}
-                        />
-                      ))}
-                    </Toolbar>
-                  </section>
+                  {design.colorControls.map(({ layerId, label }) => {
+                    const layer = imported.template.layers.find((candidate) => candidate.id === layerId)
+                    if (layer?.kind !== 'color') return null
+                    const metallic = layer.paletteId === 'metalicos'
+                    const current = overrides[layerId]
+                    return (
+                      <section className="sphere-palette" key={layerId}>
+                        <h2>{label}</h2>
+                        <Toolbar aria-label={label} size="small">
+                          {Object.keys(sphereRenderContext.swatches[layer.paletteId] ?? {}).map((id) => (
+                            <ToolbarButton
+                              key={id}
+                              aria-label={colorLabels[id] ?? id}
+                              aria-pressed={current?.kind === 'color' && current.optionId === id}
+                              icon={<span
+                                className="sphere-swatch-icon"
+                                style={{ background: metallic
+                                  ? `linear-gradient(135deg, ${getSwatchColor(layer.paletteId, id)}, white, ${getSwatchColor(layer.paletteId, id)})`
+                                  : getSwatchColor(layer.paletteId, id) }}
+                              />}
+                              onClick={() => setColor(layerId, id)}
+                            />
+                          ))}
+                        </Toolbar>
+                      </section>
+                    )
+                  })}
+                </div>
+              ) : activeTab === 'design' ? (
+                <div className="sphere-design-content" role="radiogroup" aria-label="Diseño">
+                  {christmasDesigns.map((entry) => (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={entry.id === design.id}
+                      className={`sphere-design-card${entry.id === design.id ? ' is-selected' : ''}`}
+                      onClick={() => {
+                        setDesignId(entry.id)
+                        setTextNotice('')
+                        setPhotoError('')
+                      }}
+                    >
+                      {thumbnails[entry.id] && <img src={thumbnails[entry.id]} alt="" draggable={false} />}
+                      <span>{entry.name}</span>
+                    </button>
+                  ))}
                 </div>
               ) : (
                 <div className="sphere-photo-content">

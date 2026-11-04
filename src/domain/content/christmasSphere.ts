@@ -1,6 +1,7 @@
 import { importCorelSvg, type CorelImport, type CorelTemplateSpec } from './corel'
 
 export const CHRISTMAS_SPHERE_TEMPLATE_ID = 'navidad-esfera'
+export const CHRISTMAS_SPHERE_SVG = '/assets/christmas/esferas navidad petu.svg'
 export const christmasSpherePhotoArea = { x: 266.05, y: 484.17, width: 750.28, height: 750.28 }
 
 export const christmasSphereSpec: CorelTemplateSpec = {

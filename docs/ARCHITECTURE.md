@@ -27,7 +27,7 @@ flowchart LR
 |---|---|---|
 | `main.tsx` | Entry. Providers: `FluentProvider`, `OnboardingProvider`, `RouterProvider`. Reads share param via `parseGarland` and calls `garlandStore.loadGarland`. | router, OnboardingProvider, share, garlandStore |
 | `app/router.tsx` | TanStack router: `/` → configurador legacy; `/navidad-2026` → prueba de esfera. Exports `router`. | App, ChristmasSphereEditor |
-| `app/ChristmasSphereEditor.tsx` | Prueba del configurador por capas para la esfera: vista SVG, tabs Fluent de colores/texto/foto (texto solo si el SVG trae el grupo guía) con desbordamiento en menú y panel inferior superpuesto que sube con el teclado (`visualViewport`); foto y transformaciones en memoria. | corel, christmasSphere, compose, palettes |
+| `app/ChristmasSphereEditor.tsx` | Prueba del configurador por capas multi-diseño (esfera y pino): vista SVG, tabs Fluent Diseño/Colores/Texto/Foto generadas según las capas del diseño activo, con desbordamiento en menú y panel inferior superpuesto que sube con el teclado (`visualViewport`); overrides por diseño, foto y transformaciones en memoria. | corel, designs, compose, palettes |
 | `app/App.tsx` | Main page/orchestrator: selected position, configurator open state, share/export/WhatsApp actions, help dialog. Uses `useNavigate/useSearch`. | designs, garlandStore, exportZip, whatsapp, GarlandCarousel, GarlandOverview, BanderinConfigurator, HelpDialog |
 
 ### components/
@@ -70,6 +70,7 @@ flowchart LR
 | `content/corel.ts` | Importa el SVG de Corel y traduce sus grupos/capas a assets y capas del compositor; `areaFromSource`/`optional` toman el área de texto/foto del rectángulo de un grupo guía (`pathsBounds`) y omiten la capa si el grupo no existe |
 | `content/christmasSphere.ts` | Define las capas y el área de foto de la prueba de esfera navideña; la capa de texto es opcional y su área sale del grupo `texto` del SVG |
 | `content/christmasPine.ts` | Spec del diseño del pino (`pino-navidad-texto.svg`): capas, `ignoreSources` para grupos de referencia, área de texto desde el `<rect>` guía, `minFontSize` y `fontIds` (provisionales) |
+| `content/designs.ts` | Registro de diseños navideños (`christmasDesigns`): SVG, importador, `unitsPerMm` y controles de color por diseño; `defaultOverrides` |
 
 ### services/ & config/
 | File | Exports | Deps |

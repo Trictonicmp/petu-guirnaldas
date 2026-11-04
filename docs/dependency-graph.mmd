@@ -4,7 +4,7 @@ subgraph 0["src"]
 subgraph 1["app"]
 2["App.tsx"]
 10["ChristmasSphereEditor.tsx"]
-1B["router.tsx"]
+1D["router.tsx"]
 end
 subgraph 3["components"]
 subgraph 4["configurator"]
@@ -41,34 +41,35 @@ T["share.ts"]
 Z["migration.ts"]
 end
 subgraph 11["content"]
-12["christmasSphere.ts"]
-13["corel.ts"]
-1C["christmasPine.ts"]
+12["designs.ts"]
+13["christmasPine.ts"]
+14["corel.ts"]
+15["christmasSphere.ts"]
 end
-subgraph 14["render"]
-15["compose.ts"]
-16["fills.ts"]
-17["photoFrame.ts"]
-18["palettes.ts"]
+subgraph 16["render"]
+17["compose.ts"]
+18["fills.ts"]
+19["photoFrame.ts"]
+1A["palettes.ts"]
 end
-subgraph 1D["template"]
-1E["hash.ts"]
-1F["legacy.ts"]
-1G["manifest.ts"]
-1H["overrides.ts"]
-1I["types.ts"]
+subgraph 1E["template"]
+1F["hash.ts"]
+1G["legacy.ts"]
+1H["manifest.ts"]
+1I["overrides.ts"]
+1J["types.ts"]
 end
 end
 subgraph D["services"]
 E["assets.ts"]
 U["exportZip.ts"]
 V["whatsapp.ts"]
-19["fontEmbed.ts"]
-1A["photoImport.ts"]
-1L["orderRepository.ts"]
-1M["previewCache.ts"]
-1N["previewService.ts"]
-1O["rasterize.ts"]
+1B["fontEmbed.ts"]
+1C["photoImport.ts"]
+1M["orderRepository.ts"]
+1N["previewCache.ts"]
+1O["previewService.ts"]
+1P["rasterize.ts"]
 end
 subgraph H["store"]
 I["onboardingStore.ts"]
@@ -77,8 +78,8 @@ end
 subgraph W["config"]
 X["whatsapp.ts"]
 end
-1J["main.tsx"]
-1K["styles.css"]
+1K["main.tsx"]
+1L["styles.css"]
 end
 2-->5
 2-->K
@@ -126,25 +127,27 @@ Z-->8
 Z-->S
 Z-->M
 10-->12
-10-->15
-10-->18
 10-->17
-10-->19
 10-->1A
+10-->19
+10-->1B
+10-->1C
 12-->13
-15-->16
-15-->17
-1B-->2
-1B-->10
-1C-->13
-1H-->15
-1H-->1G
-1J-->1B
-1J-->G
-1J-->T
-1J-->Y
-1J-->1K
-1N-->15
-1N-->1E
-1N-->1M
-1N-->1O
+12-->15
+13-->14
+15-->14
+17-->18
+17-->19
+1D-->2
+1D-->10
+1I-->17
+1I-->1H
+1K-->1D
+1K-->G
+1K-->T
+1K-->Y
+1K-->1L
+1O-->17
+1O-->1F
+1O-->1N
+1O-->1P
