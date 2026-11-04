@@ -18,6 +18,8 @@ export type TextLayer = LayerBase & {
   maxLength: number
   fontIds: string[]
   colorPaletteId: string
+  /** Tamaño mínimo de fuente, en unidades del viewBox: si el texto no cabe con ese tamaño, es demasiado largo. */
+  minFontSize?: number
 }
 export type PhotoLayer = LayerBase & { kind: 'photo'; area: Rect; maskLayerId?: string }
 

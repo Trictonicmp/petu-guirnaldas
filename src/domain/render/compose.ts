@@ -15,6 +15,10 @@ export function fitTextSize(text: string, area: Rect): number {
   return round(Math.min(area.height, byWidth))
 }
 
+export function textFitsMinSize(text: string, layer: Pick<TextLayer, 'area' | 'minFontSize'>): boolean {
+  return fitTextSize([...text].join(''), layer.area) >= (layer.minFontSize ?? 0)
+}
+
 function getAsset(assets: LayerAssets, layer: Layer) {
   const markup = assets[layer.id]
   if (markup === undefined) throw new Error(`Missing asset for layer "${layer.id}"`)

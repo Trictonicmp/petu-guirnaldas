@@ -49,6 +49,7 @@ export function validateTemplate(template: Template, palettes: Palettes): Valida
       if (!isValidRect(layer.area)) add(path, 'invalid-area', 'Text layer needs a valid area')
       if (!Number.isInteger(layer.maxLength) || layer.maxLength < 1) add(path, 'invalid-max-length', 'maxLength must be an integer >= 1')
       if (!layer.fontIds?.length) add(path, 'no-fonts', 'Text layer needs at least one font')
+      if (layer.minFontSize !== undefined && !(layer.minFontSize > 0 && layer.minFontSize <= layer.area.height)) add(path, 'invalid-min-font-size', 'minFontSize must be > 0 and not exceed the area height')
       if (!palettes[layer.colorPaletteId]) add(path, 'unknown-palette', `Unknown palette "${layer.colorPaletteId}"`)
     }
     if (layer.kind === 'photo') {

@@ -2,11 +2,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
   Button,
+  Field,
+  Input,
   Menu,
   MenuItem,
   MenuList,
   MenuPopover,
   MenuTrigger,
+  Select,
   Spinner,
   Tab,
   TabList,
@@ -22,17 +25,36 @@ import {
   DeleteRegular,
   ImageRegular,
   MoreHorizontalRegular,
+  TextFontRegular,
 } from '@fluentui/react-icons'
 import { christmasSpherePhotoArea, importChristmasSphere } from '../domain/content/christmasSphere'
-import { composeSvg } from '../domain/render/compose'
+import { composeSvg, textFitsMinSize } from '../domain/render/compose'
 import { photoCoverSize, photoEffectiveDpi } from '../domain/render/photoFrame'
+import { embedFonts, type EmbeddedFont } from '../services/fontEmbed'
 import { prepareEditPhoto } from '../services/photoImport'
 import { defaultRenderContext } from '../domain/render/palettes'
 import type { CorelImport } from '../domain/content/corel'
-import type { Overrides, PhotoTransform } from '../domain/template/types'
+import type { Overrides, PhotoTransform, TextLayer } from '../domain/template/types'
 
 const EDITING_SVG = '/assets/christmas/esferas navidad petu.svg'
 const PHOTO_LAYER_ID = 'photo-foto'
+const TEXT_LAYER_ID = 'text-nombre'
+const sphereFonts = [
+  { id: 'guirnaldas', label: 'Guirnaldas', family: 'Guirnaldas Font', url: '/assets/fonts/Guirnaldas-font.ttf' },
+  { id: 'badger', label: 'Badger Script', family: 'Badger Script', url: '/assets/fonts/badger-script.ttf' },
+]
+const sphereRenderContext = {
+  ...defaultRenderContext,
+  fonts: Object.fromEntries(sphereFonts.map(({ id, family }) => [id, family])),
+}
+const embeddedFonts: EmbeddedFont[] = sphereFonts.map(({ family, url }) => ({ family, url }))
+const textColors = [
+  { id: 'blanco', label: 'Blanco' },
+  { id: 'negro', label: 'Negro' },
+  { id: 'dorado', label: 'Dorado' },
+  { id: 'plateado', label: 'Plateado' },
+]
+const initialText: { text: string; fontId: string; colorId: string } = { text: '', fontId: 'guirnaldas', colorId: 'blanco' }
 const MIN_SCALE = 1
 const MAX_SCALE = 3
 const SPHERE_UNITS_PER_MM = 1282.38 / 84.7531
@@ -53,7 +75,8 @@ const colors = {
   ],
 }
 
-type SphereTab = 'colors' | 'photo'
+type SphereTab = 'colors' | 'text' | 'photo'
+const tabLabels: Record<SphereTab, string> = { colors: 'Colores', text: 'Texto', photo: 'Foto' }
 type Point = { x: number; y: number }
 type DragState = { pointerId: number; point: Point }
 type ResizeState = {
@@ -71,8 +94,9 @@ const initialOverrides: Overrides = {
   'color-verde': { kind: 'color', optionId: 'verde-claro' },
   'color-mono': { kind: 'color', optionId: 'rojo-metalico' },
 }
-const sphereTabs: SphereTabOption[] = [
+const allSphereTabs: SphereTabOption[] = [
   { value: 'colors', label: 'Colores', icon: <ColorRegular /> },
+  { value: 'text', label: 'Texto', icon: <TextFontRegular /> },
   { value: 'photo', label: 'Foto', icon: <ImageRegular /> },
 ]
 
@@ -111,6 +135,10 @@ export default function ChristmasSphereEditor() {
   const resize = useRef<ResizeState | undefined>(undefined)
   const activePointers = useRef(new Map<number, Point>())
   const pinch = useRef<{ distance: number; scale: number } | undefined>(undefined)
+  const sphereTabs = useMemo(
+    () => allSphereTabs.filter(({ value }) => value !== 'text' || imported?.template.layers.some((layer) => layer.id === TEXT_LAYER_ID)),
+    [imported],
+  )
 
   useLayoutEffect(() => {
     const row = tabRow.current
@@ -174,7 +202,7 @@ export default function ChristmasSphereEditor() {
   }, [])
 
   const composed = useMemo(
-    () => imported ? composeSvg(imported.template, imported.assets, overrides, defaultRenderContext, 'sphere') : '',
+    () => imported ? composeSvg(imported.template, imported.assets, overrides, sphereRenderContext, 'sphere') : '',
     [imported, overrides],
   )
   const [previewUrl, setPreviewUrl] = useState('')
@@ -183,11 +211,49 @@ export default function ChristmasSphereEditor() {
       setPreviewUrl('')
       return
     }
-    const url = URL.createObjectURL(new Blob([composed], { type: 'image/svg+xml;charset=utf-8' }))
-    setPreviewUrl(url)
-    return () => URL.revokeObjectURL(url)
+    let cancelled = false
+    let url = ''
+    void embedFonts(composed, embeddedFonts)
+      .catch(() => composed)
+      .then((svg) => {
+        if (cancelled) return
+        url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }))
+        setPreviewUrl(url)
+      })
+    return () => {
+      cancelled = true
+      if (url) URL.revokeObjectURL(url)
+    }
   }, [composed])
 
+  const [keyboardInset, setKeyboardInset] = useState(0)
+  useEffect(() => {
+    const viewport = window.visualViewport
+    if (!viewport) return
+    const update = () => setKeyboardInset(Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop)))
+    update()
+    viewport.addEventListener('resize', update)
+    viewport.addEventListener('scroll', update)
+    return () => {
+      viewport.removeEventListener('resize', update)
+      viewport.removeEventListener('scroll', update)
+    }
+  }, [])
+
+  const textLayer = imported?.template.layers.find((layer): layer is TextLayer => layer.id === TEXT_LAYER_ID)
+  const textOverride = overrides[TEXT_LAYER_ID]
+  const textState = textOverride?.kind === 'text' ? textOverride : initialText
+  const setText = (patch: Partial<typeof initialText>) => {
+    setOverrides((current) => {
+      const existing = current[TEXT_LAYER_ID]
+      const base = existing?.kind === 'text' ? existing : initialText
+      return { ...current, [TEXT_LAYER_ID]: { kind: 'text', ...base, ...patch } }
+    })
+  }
+  const textLength = [...textState.text].length
+  const [textNotice, setTextNotice] = useState('')
+  const allowedFonts = sphereFonts.filter(({ id }) => !textLayer || textLayer.fontIds.includes(id))
+  const fontSelectValue = allowedFonts.some(({ id }) => id === textState.fontId) ? textState.fontId : allowedFonts[0]?.id ?? ''
   const photo = overrides[PHOTO_LAYER_ID]
   const photoTransform = photo?.kind === 'photo' ? photo.transform : initialPhotoTransform
 
@@ -373,7 +439,7 @@ export default function ChristmasSphereEditor() {
             )}
           </section>
 
-          <section className={`sphere-toolbar-sheet${toolbarOpen ? ' is-open' : ' is-closed'}`} aria-label="Personalización">
+          <section className={`sphere-toolbar-sheet${toolbarOpen ? ' is-open' : ' is-closed'}`} style={{ bottom: keyboardInset }} aria-label="Personalización">
             <Button
               className="sphere-sheet-handle"
               appearance="subtle"
@@ -386,7 +452,7 @@ export default function ChristmasSphereEditor() {
                 className="sphere-tabs"
                 selectedValue={activeTab}
                 onTabSelect={(_, data) => {
-                  if (data.value === 'colors' || data.value === 'photo') setActiveTab(data.value)
+                  if (data.value === 'colors' || data.value === 'text' || data.value === 'photo') setActiveTab(data.value)
                 }}
               >
                 {sphereTabs.map(({ value, label, icon }) => (
@@ -431,8 +497,52 @@ export default function ChristmasSphereEditor() {
               )}
             </div>
 
-            <div className="sphere-tab-panel" role="tabpanel" aria-label={activeTab === 'colors' ? 'Colores' : 'Foto'}>
-              {activeTab === 'colors' ? (
+            <div className="sphere-tab-panel" role="tabpanel" aria-label={tabLabels[activeTab]}>
+              {activeTab === 'text' ? (
+                <div className="sphere-text-content">
+                  <Field
+                    label="Texto del banderín"
+                    hint={`${textLength}/${textLayer?.maxLength ?? 20}`}
+                    validationState={textNotice ? 'warning' : 'none'}
+                    validationMessage={textNotice || undefined}
+                  >
+                    <Input
+                      value={textState.text}
+                      maxLength={textLayer?.maxLength}
+                      placeholder="Escribe un nombre"
+                      autoComplete="off"
+                      enterKeyHint="done"
+                      onChange={(_, data) => {
+                        if (textLayer && !textFitsMinSize(data.value, textLayer)) {
+                          setTextNotice('El texto es demasiado largo para este diseño.')
+                          return
+                        }
+                        setTextNotice('')
+                        setText({ text: data.value })
+                      }}
+                    />
+                  </Field>
+                  <Field label="Fuente">
+                    <Select value={fontSelectValue} onChange={(_, data) => setText({ fontId: data.value })}>
+                      {allowedFonts.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+                    </Select>
+                  </Field>
+                  <section className="sphere-palette">
+                    <h2>Color del texto</h2>
+                    <Toolbar aria-label="Colores del texto" size="small">
+                      {textColors.map(({ id, label }) => (
+                        <ToolbarButton
+                          key={id}
+                          aria-label={label}
+                          aria-pressed={textState.colorId === id}
+                          icon={<span className="sphere-swatch-icon" style={{ background: getSwatchColor('tipografia', id) }} />}
+                          onClick={() => setText({ colorId: id })}
+                        />
+                      ))}
+                    </Toolbar>
+                  </section>
+                </div>
+              ) : activeTab === 'colors' ? (
                 <div className="sphere-color-content">
                   <section className="sphere-palette">
                     <h2>Color del papel</h2>

@@ -27,7 +27,7 @@ flowchart LR
 |---|---|---|
 | `main.tsx` | Entry. Providers: `FluentProvider`, `OnboardingProvider`, `RouterProvider`. Reads share param via `parseGarland` and calls `garlandStore.loadGarland`. | router, OnboardingProvider, share, garlandStore |
 | `app/router.tsx` | TanStack router: `/` → configurador legacy; `/navidad-2026` → prueba de esfera. Exports `router`. | App, ChristmasSphereEditor |
-| `app/ChristmasSphereEditor.tsx` | Prueba del configurador por capas para la esfera: vista SVG, tabs Fluent de colores/foto con desbordamiento en menú y panel inferior superpuesto; foto y transformaciones en memoria. | corel, christmasSphere, compose, palettes |
+| `app/ChristmasSphereEditor.tsx` | Prueba del configurador por capas para la esfera: vista SVG, tabs Fluent de colores/texto/foto (texto solo si el SVG trae el grupo guía) con desbordamiento en menú y panel inferior superpuesto que sube con el teclado (`visualViewport`); foto y transformaciones en memoria. | corel, christmasSphere, compose, palettes |
 | `app/App.tsx` | Main page/orchestrator: selected position, configurator open state, share/export/WhatsApp actions, help dialog. Uses `useNavigate/useSearch`. | designs, garlandStore, exportZip, whatsapp, GarlandCarousel, GarlandOverview, BanderinConfigurator, HelpDialog |
 
 ### components/
@@ -58,16 +58,18 @@ flowchart LR
 | `help/helpTopics.ts` | `helpTopics`, `otherDesignHint` |
 | `template/types.ts` | (refactor en curso) `Template`, `Layer` (kinds: fixed, mask, color, pattern, text, photo), `Overrides`, `Palettes`, `ValidationIssue` |
 | `template/manifest.ts` | `validateTemplate(template, palettes)`, `isEditableLayer`, `getLayerIdKind` (convención de ids `<kind>-<nombre>`) |
-| `template/overrides.ts` | `validateOverrides(template, overrides, palettes)`, `isValidPhotoTransform`, límites de escala de foto |
+| `template/overrides.ts` | `validateOverrides(template, overrides, palettes)` (incluye `text-too-small` según `minFontSize`), `isValidPhotoTransform`, límites de escala de foto |
 | `template/hash.ts` | `hashConfiguration(templateId, version, overrides)` → clave de caché estable (orden de claves irrelevante) |
 | `template/legacy.ts` | `legacyItemToConfigured`, `legacySlotsToConfigured`: `GarlandItem` viejo → `ConfiguredBanderin` (template `legacy-<design>-<shape>`, overrides `color-banderin` y `text-nombre`) |
 | `render/fills.ts` | `FillDef` (sólido/gradiente), `PatternDef`, `RenderContext` (swatches, patterns, fonts), `gradientMarkup`, `escapeXml`, `toPalettes(context)` |
+| `services/fontEmbed.ts` | `embedFonts(svg, fonts)`: incrusta las fuentes usadas como `@font-face` base64 en el SVG, porque un SVG cargado como `<img>` no ve las fuentes de la página. |
 | `services/photoImport.ts` | `prepareEditPhoto(file)`: respeta EXIF, reduce a ~1600 px solo si hace falta (si no, conserva el archivo sin recomprimir) y devuelve aspecto y ancho original. |
 | `render/photoFrame.ts` | `photoCoverSize(area, aspect)`: tamaño de la foto a escala 1 que cubre el área sin deformarla; `photoEffectiveDpi`: sugerencia de calidad. Lo usan compose y el editor. |
 | `render/compose.ts` | `composeSvg(template, assets, overrides, context, scope)` → string SVG (capas por `z`, color/patrón, texto, foto con máscara, sombras por `elevation`, ids con prefijo `scope`); `fitTextSize`; `LayerAssets` (markup por capa, sin fill en capas editables) |
 | `render/palettes.ts` | `defaultRenderContext` con paletas `metalicos` (dorado, plateado, rosa, rojo-metalico), `papeles`, `tipografia`, patrones `telas` (cuadros, tela-mascota) y `fonts` (Google Fonts + `guirnaldas`). **Datos provisionales** hasta tener los definitivos |
-| `content/corel.ts` | Importa el SVG de Corel y traduce sus grupos/capas a assets y capas del compositor |
-| `content/christmasSphere.ts` | Define las capas y el área de foto de la prueba de esfera navideña |
+| `content/corel.ts` | Importa el SVG de Corel y traduce sus grupos/capas a assets y capas del compositor; `areaFromSource`/`optional` toman el área de texto/foto del rectángulo de un grupo guía (`pathsBounds`) y omiten la capa si el grupo no existe |
+| `content/christmasSphere.ts` | Define las capas y el área de foto de la prueba de esfera navideña; la capa de texto es opcional y su área sale del grupo `texto` del SVG |
+| `content/christmasPine.ts` | Spec del diseño del pino (`pino-navidad-texto.svg`): capas, `ignoreSources` para grupos de referencia, área de texto desde el `<rect>` guía, `minFontSize` y `fontIds` (provisionales) |
 
 ### services/ & config/
 | File | Exports | Deps |

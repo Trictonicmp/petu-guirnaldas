@@ -1,4 +1,5 @@
 import type { Layer, Overrides, Palettes, PhotoTransform, Template, ValidationIssue } from './types'
+import { textFitsMinSize } from '../render/compose'
 import { isEditableLayer } from './manifest'
 
 export const MIN_PHOTO_SCALE = 0.1
@@ -51,6 +52,7 @@ export function validateOverrides(template: Template, overrides: Overrides, pale
 
     if (layer.kind === 'text' && override.kind === 'text') {
       if (override.text.length > layer.maxLength) add('text-too-long', `Text exceeds ${layer.maxLength} characters`)
+      if (!textFitsMinSize(override.text, layer)) add('text-too-small', `Text does not fit at the minimum font size of ${layer.minFontSize}`)
       if (!layer.fontIds.includes(override.fontId)) add('invalid-font', `Font "${override.fontId}" is not allowed`)
       if (!palettes[layer.colorPaletteId]?.includes(override.colorId)) add('invalid-option', `"${override.colorId}" is not in palette "${layer.colorPaletteId}"`)
     }

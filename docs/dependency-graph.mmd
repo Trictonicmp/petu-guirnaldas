@@ -4,7 +4,7 @@ subgraph 0["src"]
 subgraph 1["app"]
 2["App.tsx"]
 10["ChristmasSphereEditor.tsx"]
-1A["router.tsx"]
+1B["router.tsx"]
 end
 subgraph 3["components"]
 subgraph 4["configurator"]
@@ -43,6 +43,7 @@ end
 subgraph 11["content"]
 12["christmasSphere.ts"]
 13["corel.ts"]
+1C["christmasPine.ts"]
 end
 subgraph 14["render"]
 15["compose.ts"]
@@ -50,23 +51,24 @@ subgraph 14["render"]
 17["photoFrame.ts"]
 18["palettes.ts"]
 end
-subgraph 1B["template"]
-1C["hash.ts"]
-1D["legacy.ts"]
-1E["manifest.ts"]
-1F["overrides.ts"]
-1G["types.ts"]
+subgraph 1D["template"]
+1E["hash.ts"]
+1F["legacy.ts"]
+1G["manifest.ts"]
+1H["overrides.ts"]
+1I["types.ts"]
 end
 end
 subgraph D["services"]
 E["assets.ts"]
 U["exportZip.ts"]
 V["whatsapp.ts"]
-19["photoImport.ts"]
-1J["orderRepository.ts"]
-1K["previewCache.ts"]
-1L["previewService.ts"]
-1M["rasterize.ts"]
+19["fontEmbed.ts"]
+1A["photoImport.ts"]
+1L["orderRepository.ts"]
+1M["previewCache.ts"]
+1N["previewService.ts"]
+1O["rasterize.ts"]
 end
 subgraph H["store"]
 I["onboardingStore.ts"]
@@ -75,8 +77,8 @@ end
 subgraph W["config"]
 X["whatsapp.ts"]
 end
-1H["main.tsx"]
-1I["styles.css"]
+1J["main.tsx"]
+1K["styles.css"]
 end
 2-->5
 2-->K
@@ -128,18 +130,21 @@ Z-->M
 10-->18
 10-->17
 10-->19
+10-->1A
 12-->13
 15-->16
 15-->17
-1A-->2
-1A-->10
-1F-->1E
-1H-->1A
-1H-->G
-1H-->T
-1H-->Y
-1H-->1I
-1L-->15
-1L-->1C
-1L-->1K
-1L-->1M
+1B-->2
+1B-->10
+1C-->13
+1H-->15
+1H-->1G
+1J-->1B
+1J-->G
+1J-->T
+1J-->Y
+1J-->1K
+1N-->15
+1N-->1E
+1N-->1M
+1N-->1O

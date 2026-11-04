@@ -1,0 +1,40 @@
+import { expect, test } from 'bun:test'
+import { importCorelSvg, pathsBounds } from '../src/domain/content/corel'
+
+test('pathsBounds calcula el rectángulo de rutas absolutas y relativas', () => {
+  expect(pathsBounds(['M10 20L110 20L110 70L10 70Z'])).toEqual({ x: 10, y: 20, width: 100, height: 50 })
+  expect(pathsBounds(['M10 20h100v50h-100z'])).toEqual({ x: 10, y: 20, width: 100, height: 50 })
+  expect(pathsBounds(['M0 0c10 0 20 10 30 40'])).toEqual({ x: 0, y: 0, width: 30, height: 40 })
+})
+
+test('pathsBounds rechaza comandos no soportados', () => {
+  expect(pathsBounds(['M0 0A5 5 0 0 1 10 10'])).toBeUndefined()
+})
+
+const svg = (guide: string) => `<svg width="10mm" height="10mm" viewBox="0 0 100 100"><g id="base"><path d="M0 0L5 5"/></g>${guide}</svg>`
+const spec = {
+  id: 't',
+  version: 1,
+  layers: [
+    { sourceId: 'base', layer: { id: 'fixed-base', kind: 'fixed' as const, z: 0 } },
+    {
+      sourceId: 'texto',
+      areaFromSource: true,
+      optional: true,
+      layer: { id: 'text-a', kind: 'text' as const, z: 1, area: { x: 0, y: 0, width: 1, height: 1 }, maxLength: 10, fontIds: ['f'], colorPaletteId: 'p' },
+    },
+  ],
+}
+
+test('la capa de texto toma su área del grupo guía', () => {
+  const result = importCorelSvg(svg('<g id="texto"><path d="M10 20h40v10h-40z"/></g>'), spec)
+  expect(result.issues).toEqual([])
+  const text = result.template.layers.find((layer) => layer.id === 'text-a')
+  expect(text?.kind === 'text' && text.area).toEqual({ x: 10, y: 20, width: 40, height: 10 })
+})
+
+test('sin grupo guía la capa de texto opcional se omite sin error', () => {
+  const result = importCorelSvg(svg(''), spec)
+  expect(result.issues).toEqual([])
+  expect(result.template.layers.map((layer) => layer.id)).toEqual(['fixed-base'])
+})
