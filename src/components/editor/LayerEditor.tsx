@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Link } from '@tanstack/react-router'
 import {
   Button,
   Field,
@@ -28,24 +27,14 @@ import {
   MoreHorizontalRegular,
   TextFontRegular,
 } from '@fluentui/react-icons'
-import { christmasDesigns, defaultOverrides, type DesignEntry } from '../domain/content/designs'
-import { composeSvg, textFitsMinSize } from '../domain/render/compose'
-import { photoCoverSize, photoEffectiveDpi } from '../domain/render/photoFrame'
-import { embedFonts, type EmbeddedFont } from '../services/fontEmbed'
-import { prepareEditPhoto } from '../services/photoImport'
-import { defaultRenderContext } from '../domain/render/palettes'
-import type { CorelImport } from '../domain/content/corel'
-import type { Overrides, PhotoLayer, PhotoTransform, Rect, TextLayer } from '../domain/template/types'
+import { christmasDesigns, defaultOverrides, type DesignEntry } from '../../domain/content/designs'
+import { textFitsMinSize } from '../../domain/render/compose'
+import { photoCoverSize, photoEffectiveDpi } from '../../domain/render/photoFrame'
+import { defaultRenderContext } from '../../domain/render/palettes'
+import { editorFonts, editorRenderContext, getBanderinPreviewUrl, renderBanderinSvg, type DesignImports } from '../../services/banderinPreview'
+import { prepareEditPhoto } from '../../services/photoImport'
+import type { Overrides, PhotoLayer, PhotoTransform, Rect, TextLayer } from '../../domain/template/types'
 
-const sphereFonts = [
-  { id: 'guirnaldas', label: 'Guirnaldas', family: 'Guirnaldas Font', url: '/assets/fonts/Guirnaldas-font.ttf' },
-  { id: 'badger', label: 'Badger Script', family: 'Badger Script', url: '/assets/fonts/badger-script.ttf' },
-]
-const sphereRenderContext = {
-  ...defaultRenderContext,
-  fonts: Object.fromEntries(sphereFonts.map(({ id, family }) => [id, family])),
-}
-const embeddedFonts: EmbeddedFont[] = sphereFonts.map(({ family, url }) => ({ family, url }))
 const textColors = [
   { id: 'blanco', label: 'Blanco' },
   { id: 'negro', label: 'Negro' },
@@ -111,18 +100,22 @@ function getSwatchColor(paletteId: string, optionId: string) {
   return fill.type === 'solid' ? fill.color : fill.stops[0]?.color ?? '#888'
 }
 
-export default function ChristmasSphereEditor() {
-  const [imports, setImports] = useState<Record<string, CorelImport>>({})
-  const [designId, setDesignId] = useState(christmasDesigns[0].id)
-  const [loadError, setLoadError] = useState('')
+type LayerEditorProps = {
+  imports: DesignImports
+  designId: string
+  overrides: Overrides
+  header?: React.ReactNode
+  onDesignChange: (designId: string) => void
+  onOverridesChange: (overrides: Overrides) => void
+}
+
+export default function LayerEditor({ imports, designId, overrides, header, onDesignChange, onOverridesChange }: LayerEditorProps) {
   const [photoError, setPhotoError] = useState('')
-  const [overridesByDesign, setOverridesByDesign] = useState<Record<string, Overrides>>({})
   const design: DesignEntry = christmasDesigns.find(({ id }) => id === designId) ?? christmasDesigns[0]
   const imported = imports[design.id]
-  const overrides = useMemo(() => overridesByDesign[design.id] ?? defaultOverrides(design), [overridesByDesign, design])
-  const setOverrides = (update: (current: Overrides) => Overrides) => {
-    setOverridesByDesign((all) => ({ ...all, [design.id]: update(all[design.id] ?? defaultOverrides(design)) }))
-  }
+  const overridesRef = useRef(overrides)
+  overridesRef.current = overrides
+  const setOverrides = (update: (current: Overrides) => Overrides) => onOverridesChange(update(overridesRef.current))
   const [activeTab, setActiveTab] = useState<SphereTab>('design')
   const [toolbarOpen, setToolbarOpen] = useState(true)
   const [overflowTabs, setOverflowTabs] = useState<SphereTab[]>([])
@@ -197,57 +190,33 @@ export default function ChristmasSphereEditor() {
     return () => observer.disconnect()
   }, [activeTab, sphereTabs])
 
-  useEffect(() => {
-    const controller = new AbortController()
-    void Promise.all(christmasDesigns.map(async (entry) => {
-      const response = await fetch(entry.svgUrl, { signal: controller.signal })
-      if (!response.ok) throw new Error(`No se pudo cargar la plantilla (${response.status}).`)
-      const result = entry.importSvg(await response.text())
-      if (result.issues.length) throw new Error(result.issues.map(({ message }) => message).join(' '))
-      return [entry.id, result] as const
-    }))
-      .then((entries) => setImports(Object.fromEntries(entries)))
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : 'No se pudo cargar la plantilla.')
-      })
-    return () => controller.abort()
-  }, [])
-
-  const composed = useMemo(
-    () => imported ? composeSvg(imported.template, imported.assets, overrides, sphereRenderContext, design.id) : '',
-    [imported, overrides, design],
-  )
   const [thumbnails, setThumbnails] = useState<Record<string, string>>({})
   useEffect(() => {
-    const urls = Object.fromEntries(christmasDesigns.flatMap((entry) => {
+    let cancelled = false
+    void Promise.all(christmasDesigns.map(async (entry) => {
       const source = imports[entry.id]
-      if (!source) return []
-      const svg = composeSvg(source.template, source.assets, defaultOverrides(entry), sphereRenderContext, `thumb-${entry.id}`)
-      return [[entry.id, URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }))]]
-    }))
-    setThumbnails(urls)
-    return () => Object.values(urls).forEach((url) => URL.revokeObjectURL(url))
+      return source ? [entry.id, await getBanderinPreviewUrl(entry.id, source, defaultOverrides(entry))] as const : undefined
+    })).then((entries) => {
+      if (!cancelled) setThumbnails(Object.fromEntries(entries.filter((entry) => entry !== undefined)))
+    })
+    return () => { cancelled = true }
   }, [imports])
+
   const [previewUrl, setPreviewUrl] = useState('')
   useEffect(() => {
-    if (!composed) {
-      setPreviewUrl('')
-      return
-    }
+    if (!imported) return
     let cancelled = false
     let url = ''
-    void embedFonts(composed, embeddedFonts)
-      .catch(() => composed)
-      .then((svg) => {
-        if (cancelled) return
-        url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }))
-        setPreviewUrl(url)
-      })
+    void renderBanderinSvg(imported, overrides, design.id).then((svg) => {
+      if (cancelled) return
+      url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }))
+      setPreviewUrl(url)
+    })
     return () => {
       cancelled = true
       if (url) URL.revokeObjectURL(url)
     }
-  }, [composed])
+  }, [imported, overrides, design])
 
   const [keyboardInset, setKeyboardInset] = useState(0)
   useEffect(() => {
@@ -274,7 +243,7 @@ export default function ChristmasSphereEditor() {
   }
   const textLength = [...textState.text].length
   const [textNotice, setTextNotice] = useState('')
-  const allowedFonts = sphereFonts.filter(({ id }) => !textLayer || textLayer.fontIds.includes(id))
+  const allowedFonts = editorFonts.filter(({ id }) => !textLayer || textLayer.fontIds.includes(id))
   const fontSelectValue = allowedFonts.some(({ id }) => id === textState.fontId) ? textState.fontId : allowedFonts[0]?.id ?? ''
   const photo = overrides[PHOTO_LAYER_ID]
   const photoTransform = photo?.kind === 'photo' ? photo.transform : initialPhotoTransform
@@ -413,18 +382,9 @@ export default function ChristmasSphereEditor() {
 
   return (
     <main className="sphere-editor">
-      <header className="sphere-editor-header">
-        <Link to="/" className="sphere-back-link">← Volver al configurador</Link>
-        <div>
-          <p className="eyebrow">PRUEBA DEL CONFIGURADOR POR CAPAS</p>
-          <h1>Navidad · {design.name}</h1>
-        </div>
-        <Button appearance="subtle" aria-label="Ayuda">?</Button>
-      </header>
+      {header}
 
-      {loadError ? (
-        <p className="sphere-error" role="alert">{loadError}</p>
-      ) : !imported ? (
+      {!imported ? (
         <div className="sphere-loading"><Spinner label="Cargando plantilla..." /></div>
       ) : (
         <>
@@ -575,7 +535,7 @@ export default function ChristmasSphereEditor() {
                       <section className="sphere-palette" key={layerId}>
                         <h2>{label}</h2>
                         <Toolbar aria-label={label} size="small">
-                          {Object.keys(sphereRenderContext.swatches[layer.paletteId] ?? {}).map((id) => (
+                          {Object.keys(editorRenderContext.swatches[layer.paletteId] ?? {}).map((id) => (
                             <ToolbarButton
                               key={id}
                               aria-label={colorLabels[id] ?? id}
@@ -604,7 +564,7 @@ export default function ChristmasSphereEditor() {
                       aria-checked={entry.id === design.id}
                       className={`sphere-design-card${entry.id === design.id ? ' is-selected' : ''}`}
                       onClick={() => {
-                        setDesignId(entry.id)
+                        onDesignChange(entry.id)
                         setTextNotice('')
                         setPhotoError('')
                       }}

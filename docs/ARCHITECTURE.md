@@ -25,42 +25,35 @@ flowchart LR
 ### app/
 | File | Role | Depends on |
 |---|---|---|
-| `main.tsx` | Entry. Providers: `FluentProvider`, `OnboardingProvider`, `RouterProvider`. Reads share param via `parseGarland` and calls `garlandStore.loadGarland`. | router, OnboardingProvider, share, garlandStore |
-| `app/router.tsx` | TanStack router: `/` → configurador legacy; `/navidad-2026` → prueba de esfera. Exports `router`. | App, ChristmasSphereEditor |
-| `app/ChristmasSphereEditor.tsx` | Prueba del configurador por capas multi-diseño (esfera y pino): vista SVG, tabs Fluent Diseño/Colores/Texto/Foto generadas según las capas del diseño activo, con desbordamiento en menú y panel inferior superpuesto que sube con el teclado (`visualViewport`); overrides por diseño, foto y transformaciones en memoria. | corel, designs, compose, palettes |
-| `app/App.tsx` | Main page/orchestrator: selected position, configurator open state, share/export/WhatsApp actions, help dialog. Uses `useNavigate/useSearch`. | designs, garlandStore, exportZip, whatsapp, GarlandCarousel, GarlandOverview, BanderinConfigurator, HelpDialog |
+| `main.tsx` | Entry. Providers: `FluentProvider`, `OnboardingProvider`, `RouterProvider`. | router, OnboardingProvider |
+| `app/router.tsx` | TanStack router: `/` → `GarlandPage`; `validateSearch` acepta `p` (número de pedido). Exports `router`. | GarlandPage |
+| `app/GarlandPage.tsx` | Página principal: vista completa, carrusel de 10 banderines, progreso, número de pedido y envío por WhatsApp. Al elegir una posición abre `LayerEditor` en un overlay a pantalla completa (con volver y quitar). Fotos solo en memoria. | designs, banderinPreview, garlandMessage, whatsapp, layeredGarlandStore, GarlandCarousel, GarlandOverview, LayerEditor, HelpDialog |
 
 ### components/
 | Component | Role | Key deps |
 |---|---|---|
-| `garland/GarlandCarousel` | Scrollable slot list; select/duplicate position; props `items, onSelectPosition, onDuplicatePosition, scrollRequest` | colors, designs, `MAX_BANDERINES`, Onboarding, BanderinRenderer |
-| `garland/GarlandOverview` | Compact overview of all slots; props `items, onSelectPosition` | colors, types, BanderinRenderer |
-| `banderin/BanderinRenderer` | Renders a single banderin SVG (`item, color, index, className`) | types, designs.getDesign, assets (`getBanderinSvg`, `otherVariantSvg`) |
-| `configurator/BanderinConfigurator` | Panel to choose shape/design/color for a slot | colors, designs, helpTopics.otherDesignHint, assets.getDesignPreview, Onboarding hooks |
+| `garland/GarlandCarousel` | Carrusel de posiciones con miniaturas cacheadas; seleccionar/duplicar; props `slots, imports, onSelectPosition, onDuplicatePosition, scrollRequest` | designs, layered, BanderinPreviewImage |
+| `garland/GarlandOverview` | Vista completa de la guirnalda; props `slots, imports, onSelectPosition` | layered, BanderinPreviewImage |
+| `garland/BanderinPreviewImage` | Imagen de un banderín desde `getBanderinPreviewUrl`; conserva la anterior mientras genera la nueva | banderinPreview |
+| `editor/LayerEditor` | Editor por capas controlado (`imports, designId, overrides, header, onDesignChange, onOverridesChange`): vista SVG con tiradores de foto, tabs Fluent Diseño/Colores/Texto/Foto según las capas del diseño, overflow en menú y panel inferior que sube con el teclado (`visualViewport`) | designs, compose, photoFrame, palettes, banderinPreview, photoImport |
 | `help/HelpDialog` | Help dialog; `open, onClose, onReplayTutorial` | helpTopics |
 | `onboarding/OnboardingProvider` | Tutorial context. Exports `OnboardingStep`, `OnboardingProvider`, `useOnboarding`, `useOnboardingTarget(step)` | helpTopics, onboardingStore |
 
 ### store/ (Zustand)
 | Store | State / actions | Persistence |
 |---|---|---|
-| `garlandStore.useGarlandStore` | `items: GarlandSlot[]`, `orderNumber`; `addItem`, `updateItem`, `duplicateItem`, `removeItem`, `loadGarland(items)`, `resetGarland`, `setOrderNumber` (add/update return an error string via `validateGarlandItem`) | Zustand `persist`, clave legacy `petu-garland-config`, versión 2; `migration.ts` actualiza estados previos |
+| `layeredGarlandStore.useLayeredGarlandStore` | `slots: LayeredSlot[]` (10), `orderNumber`; `addItem(index)` (primer diseño con colores por defecto), `setDesign`, `setOverrides`, `duplicateItem`, `removeItem`, `resetGarland`, `setOrderNumber` | Zustand `persist`, clave `petu-garland-layers`, versión 1; las fotos (blob:) no se persisten (`withoutPhotos`) |
 | `onboardingStore.useOnboardingStore` | `hasCompleted`, `setHasCompleted` | key `petu-onboarding` |
 
 ### domain/ (pure logic & data)
 | File | Exports |
 |---|---|
-| `garland/types.ts` | `GarlandShape` ('semi-circle' \| 'rectangle'), `GarlandItem`, `GarlandSlot` (item \| null), `Garland`, `MAX_BANDERINES` |
-| `garland/rules.ts` | `createEmptyGarlandSlots`, `getConfiguredCount`, `areGarlandSlotsComplete`, `getGarlandItemKey`, `validateGarlandItem` |
-| `garland/share.ts` | `serializeGarland`, `parseGarland`, `buildGarlandShareUrl(origin, slots, orderNumber?)` |
-| `garland/migration.ts` | `migrateGarlandState` (persisted-state upgrades) |
-| `designs/designs.ts` | `DesignType`, `Design`, `designs`, `getDesign(id)` |
-| `colors/colors.ts` | `GarlandColor`, `colors` |
+| `garland/layered.ts` | `LayeredItem` (`id, designId, overrides`), `LayeredSlot`, `MAX_LAYERED_BANDERINES`, `createEmptySlots`, `countConfigured`, `isGarlandComplete`, `withoutPhotos` |
 | `help/helpTopics.ts` | `helpTopics`, `otherDesignHint` |
 | `template/types.ts` | (refactor en curso) `Template`, `Layer` (kinds: fixed, mask, color, pattern, text, photo), `Overrides`, `Palettes`, `ValidationIssue` |
 | `template/manifest.ts` | `validateTemplate(template, palettes)`, `isEditableLayer`, `getLayerIdKind` (convención de ids `<kind>-<nombre>`) |
 | `template/overrides.ts` | `validateOverrides(template, overrides, palettes)` (incluye `text-too-small` según `minFontSize`), `isValidPhotoTransform`, límites de escala de foto |
 | `template/hash.ts` | `hashConfiguration(templateId, version, overrides)` → clave de caché estable (orden de claves irrelevante) |
-| `template/legacy.ts` | `legacyItemToConfigured`, `legacySlotsToConfigured`: `GarlandItem` viejo → `ConfiguredBanderin` (template `legacy-<design>-<shape>`, overrides `color-banderin` y `text-nombre`) |
 | `render/fills.ts` | `FillDef` (sólido/gradiente), `PatternDef`, `RenderContext` (swatches, patterns, fonts), `gradientMarkup`, `escapeXml`, `toPalettes(context)` |
 | `services/fontEmbed.ts` | `embedFonts(svg, fonts)`: incrusta las fuentes usadas como `@font-face` base64 en el SVG, porque un SVG cargado como `<img>` no ve las fuentes de la página. |
 | `services/photoImport.ts` | `prepareEditPhoto(file)`: respeta EXIF, reduce a ~1600 px solo si hace falta (si no, conserva el archivo sin recomprimir) y devuelve aspecto y ancho original. |
@@ -75,9 +68,9 @@ flowchart LR
 ### services/ & config/
 | File | Exports | Deps |
 |---|---|---|
-| `services/assets.ts` | `getBanderinSvg(shape, designId)`, `otherVariantSvg`, `getDesignSilhouette`, `getDesignPreview(designId, type)` | domain types/designs |
-| `services/exportZip.ts` | `downloadGarlandZip(...)` (opentype.js text + SVGs → ZIP) | colors, designs, types, assets |
-| `services/whatsapp.ts` | `buildWhatsAppMessage(orderNumber, items, shareUrl?)`, `getWhatsAppUrl(message, phone?)` | config/whatsapp, types |
+| `services/banderinPreview.ts` | `editorFonts`, `editorRenderContext`, `loadDesignImports()` (descarga e importa los SVG una sola vez), `renderBanderinSvg`, `getBanderinPreviewUrl(designId, imported, overrides)` (URL cacheada por diseño+overrides) | designs, compose, palettes, fontEmbed |
+| `services/garlandMessage.ts` | `describeLayeredItem`, `buildLayeredWhatsAppMessage(orderNumber, slots)` (diseño, texto y foto por posición) | designs, layered |
+| `services/whatsapp.ts` | `getWhatsAppUrl(message, phone?)` | config/whatsapp |
 | `config/whatsapp.ts` | `whatsappConfig` | — |
 | `services/previewCache.ts` | `createPreviewCache({maxEntries,onEvict})`: LRU en memoria con dedupe de peticiones en curso | — |
 | `services/rasterize.ts` | `inlineExternalImages` (fotos → data URL, requiere CORS), `rasterizeSvgInBrowser` (SVG→canvas→PNG Blob), tipos `Rasterizer`/`DataUrlFetcher` | — |
@@ -88,12 +81,11 @@ flowchart LR
 `orders` con RLS y **sin permisos directos** para `anon`; escritura solo con `create_order(jsonb)` (valida forma, máx. 10 slots, 100 KB, URLs de foto solo del bucket) y lectura solo con `get_order(id)`. Bucket `photos` público de lectura, subida anónima solo `INSERT` con nombre `<uuid>.<jpg|png|webp>`, 3 MB. Pedidos de solo lectura (no hay update).
 
 ## Key flows
-- **Share link:** `main.tsx` → `parseGarland(search)` → `garlandStore.loadGarland`. Outbound: `buildGarlandShareUrl` (used from App).
-- **Edit slot:** Carousel/Overview `onSelectPosition` → App state → `BanderinConfigurator` → `garlandStore.addItem/updateItem` (validated by `rules.validateGarlandItem`).
-- **Render:** `BanderinRenderer` ← `designs.getDesign` + `assets.getBanderinSvg` + `colors`.
-- **Esfera navideña:** `/navidad-2026` → `ChristmasSphereEditor` importa el SVG Corel, compone la vista previa y mantiene foto/encuadre en memoria.
-- **Order:** App → `whatsapp.buildWhatsAppMessage/getWhatsAppUrl`; ZIP: `exportZip.downloadGarlandZip`.
-- **Persisted-state change:** bump `version` in `garlandStore` and extend `migration.ts` (+ tests).
+- **Edit slot:** Carousel/Overview `onSelectPosition` → `GarlandPage` (`addItem` si está vacía) → overlay `LayerEditor` → `layeredGarlandStore.setDesign/setOverrides`; las miniaturas se regeneran vía `getBanderinPreviewUrl`.
+- **Render:** `banderinPreview` → `composeSvg` + `embedFonts` → object URL de SVG.
+- **Enviar:** `GarlandPage` (10 completos) → número de pedido → `buildLayeredWhatsAppMessage` → `getWhatsAppUrl`. Las fotos aún no viajan (pendiente E4).
+- **Enviar:** `GarlandPage` (10 completos) → número de pedido → `buildLayeredWhatsAppMessage` → `getWhatsAppUrl`. Las fotos aún no viajan (pendiente E4).
+- **Persisted-state change:** bump `version` in `layeredGarlandStore` and add a `migrate`.
 
 ## Tests
 `tests/garland.test.ts` (bun): colors, whatsapp, assets, migration, rules, share, store. Nota: el test de WhatsApp "Otro" falla desde antes del refactor.

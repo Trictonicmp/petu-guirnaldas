@@ -12,7 +12,7 @@ import { helpTopics } from '../../domain/help/helpTopics'
 type HelpDialogProps = {
   open: boolean
   onClose: () => void
-  onReplayTutorial: () => void
+  onReplayTutorial?: () => void
 }
 
 export default function HelpDialog({ open, onClose, onReplayTutorial }: HelpDialogProps) {
@@ -33,7 +33,7 @@ export default function HelpDialog({ open, onClose, onReplayTutorial }: HelpDial
           </DialogContent>
           <DialogActions>
             <Button appearance="secondary" onClick={onClose}>Cerrar</Button>
-            <Button appearance="primary" onClick={onReplayTutorial}>Ver tutorial nuevamente</Button>
+            {onReplayTutorial && <Button appearance="primary" onClick={onReplayTutorial}>Ver tutorial nuevamente</Button>}
           </DialogActions>
         </DialogBody>
       </DialogSurface>
