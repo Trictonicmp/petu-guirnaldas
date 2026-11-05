@@ -26,6 +26,8 @@ import GarlandCarousel from '../components/garland/GarlandCarousel'
 import GarlandOverview from '../components/garland/GarlandOverview'
 import LayerEditor from '../components/editor/LayerEditor'
 import HelpDialog from '../components/help/HelpDialog'
+import { useOnboarding, useOnboardingTarget } from '../components/onboarding/OnboardingProvider'
+import { useOnboardingStore } from '../store/onboardingStore'
 
 export default function App() {
   const { p } = useSearch({ from: '/' })
@@ -39,6 +41,13 @@ export default function App() {
   const removeItem = useLayeredGarlandStore((state) => state.removeItem)
   const resetGarland = useLayeredGarlandStore((state) => state.resetGarland)
   const setOrderNumber = useLayeredGarlandStore((state) => state.setOrderNumber)
+
+  const onboarding = useOnboarding()
+  const hasCompletedOnboarding = useOnboardingStore((state) => state.hasCompleted)
+  const introTarget = useOnboardingTarget('intro')
+  const addTarget = useOnboardingTarget('add')
+  const progressTarget = useOnboardingTarget('progress')
+  const orderTarget = useOnboardingTarget('order')
 
   const [imports, setImports] = useState<DesignImports>()
   const [loadError, setLoadError] = useState('')
@@ -72,7 +81,13 @@ export default function App() {
 
   const openPosition = (index: number) => {
     if (!slots[index]) addItem(index)
+    if (onboarding.step === 'add') onboarding.setStep(null)
     setEditingIndex(index)
+  }
+
+  const closeEditor = () => {
+    setEditingIndex(undefined)
+    if (!hasCompletedOnboarding && onboarding.step === null && total > 0) onboarding.setStep('progress')
   }
 
   const handleWhatsApp = (event: React.FormEvent<HTMLFormElement>) => {
@@ -110,7 +125,7 @@ export default function App() {
       </section>
 
       <section className="garland-builder" aria-label="Guirnalda de 10 banderines">
-        <div className="preview-heading">
+        <div className="preview-heading" ref={introTarget}>
           <div>
             <p className="eyebrow">ASÍ VA QUEDANDO</p>
             <h2>Tu guirnalda</h2>
@@ -131,6 +146,7 @@ export default function App() {
               onSelectPosition={(index) => setScrollRequest((current) => ({ index, id: (current?.id ?? 0) + 1 }))}
             />
             <p className="carousel-swipe-hint">Desliza las tarjetas hacia la izquierda o la derecha para recorrer tus 10 banderines.</p>
+            <div ref={addTarget}>
             <GarlandCarousel
               scrollRequest={scrollRequest}
               slots={slots}
@@ -138,9 +154,10 @@ export default function App() {
               onSelectPosition={openPosition}
               onDuplicatePosition={duplicateItem}
             />
+            </div>
           </>
         )}
-        <div className="garland-progress">
+        <div className="garland-progress" ref={progressTarget}>
           <div className="progress-track" aria-label={`${total} de ${MAX_LAYERED_BANDERINES} posiciones configuradas`}>
             <span style={{ width: `${total * 10}%` }} />
           </div>
@@ -148,7 +165,7 @@ export default function App() {
             {complete ? '¡Tu guirnalda está completa!' : `Completa los ${remaining} banderines restantes para continuar.`}
           </p>
         </div>
-        <Button appearance="primary" size="large" className="continue-button" onClick={() => setOrderDialogOpen(true)} disabled={!complete}>
+        <Button ref={orderTarget} appearance="primary" size="large" className="continue-button" onClick={() => setOrderDialogOpen(true)} disabled={!complete}>
           Continuar <span aria-hidden="true">↗</span>
         </Button>
       </section>
@@ -167,7 +184,7 @@ export default function App() {
             onOverridesChange={(overrides) => setOverrides(editingIndex, overrides)}
             header={
               <header className="sphere-editor-header">
-                <Button appearance="subtle" onClick={() => setEditingIndex(undefined)}>← Guirnalda</Button>
+                <Button appearance="subtle" onClick={closeEditor}>← Guirnalda</Button>
                 <div>
                   <p className="eyebrow">BANDERÍN {String(editingIndex + 1).padStart(2, '0')}</p>
                   <h1>{editingDesign?.name}</h1>
@@ -238,7 +255,14 @@ export default function App() {
           </form>
         </DialogSurface>
       </Dialog>
-      <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <HelpDialog
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        onReplayTutorial={() => {
+          setHelpOpen(false)
+          onboarding.restart()
+        }}
+      />
     </main>
   )
 }

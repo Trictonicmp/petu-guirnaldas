@@ -27,7 +27,7 @@ flowchart LR
 |---|---|---|
 | `main.tsx` | Entry. Providers: `FluentProvider`, `OnboardingProvider`, `RouterProvider`. | router, OnboardingProvider |
 | `app/router.tsx` | TanStack router: `/` → `GarlandPage`; `validateSearch` acepta `p` (número de pedido). Exports `router`. | GarlandPage |
-| `app/GarlandPage.tsx` | Página principal: vista completa, carrusel de 10 banderines, progreso, número de pedido y envío por WhatsApp. Al elegir una posición abre `LayerEditor` en un overlay a pantalla completa (con volver y quitar). Fotos solo en memoria. | designs, banderinPreview, garlandMessage, whatsapp, layeredGarlandStore, GarlandCarousel, GarlandOverview, LayerEditor, HelpDialog |
+| `app/GarlandPage.tsx` | Página principal: vista completa, carrusel de 10 banderines, progreso, número de pedido y envío por WhatsApp. Al elegir una posición abre `LayerEditor` en un overlay a pantalla completa (con volver y quitar). Fotos solo en memoria. Registra los targets del tutorial (intro, dd, progress, order) y lo avanza al abrir/cerrar el editor. | designs, banderinPreview, garlandMessage, whatsapp, layeredGarlandStore, onboardingStore, GarlandCarousel, GarlandOverview, LayerEditor, HelpDialog, OnboardingProvider |
 
 ### components/
 | Component | Role | Key deps |

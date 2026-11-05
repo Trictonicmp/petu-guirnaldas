@@ -17,22 +17,10 @@ import {
   TeachingPopoverSurface,
   TeachingPopoverTitle,
 } from '@fluentui/react-components'
-import { helpTopics, otherDesignHint } from '../../domain/help/helpTopics'
+import { helpTopics } from '../../domain/help/helpTopics'
 import { useOnboardingStore } from '../../store/onboardingStore'
 
-export type OnboardingStep =
-  | 'intro'
-  | 'add'
-  | 'shape'
-  | 'design'
-  | 'color'
-  | 'save'
-  | 'duplicate'
-  | 'carousel'
-  | 'progress'
-  | 'completion'
-  | 'order'
-  | 'whatsapp'
+export type OnboardingStep = 'intro' | 'add' | 'progress' | 'order'
 
 type OnboardingContextValue = {
   step: OnboardingStep | null
@@ -52,50 +40,17 @@ const onboardingContent: Record<OnboardingStep, { title: string; description: st
   },
   add: {
     title: 'Agrega tu primer banderín',
-    description: helpTopics.find((topic) => topic.id === 'add')!.description,
-  },
-  shape: {
-    title: 'Elige la forma',
-    description: 'Primero elige la forma de tu banderín.',
-  },
-  design: {
-    title: 'Elige un diseño',
-    description: `Escoge el diseño que quieres utilizar. ${otherDesignHint}`,
-  },
-  color: {
-    title: 'Selecciona el color',
-    description: 'Elige el color del papel y, si aplica, escribe el nombre o la raza.',
-  },
-  save: {
-    title: 'Listo',
-    description: 'Agrega el banderín a tu guirnalda.',
-  },
-  duplicate: {
-    title: 'Duplica un banderín',
-    description: helpTopics.find((topic) => topic.id === 'duplicate')!.description,
-  },
-  carousel: {
-    title: 'Continúa con los siguientes',
-    description: helpTopics.find((topic) => topic.id === 'carousel')!.description,
+    description: 'Toca + en una posición vacía para abrir el editor. Ahí puedes cambiar el diseño, los colores, el texto y la foto. Desliza las tarjetas para recorrer las 10 posiciones.',
   },
   progress: {
     title: 'Tu progreso',
     description: helpTopics.find((topic) => topic.id === 'progress')!.description,
   },
-  completion: {
-    title: '¡Guirnalda completa!',
-    description: 'Cuando tengas los 10 banderines, continúa para ingresar tu número de pedido y preparar tu mensaje de WhatsApp.',
-  },
   order: {
-    title: 'Número de pedido',
-    description: helpTopics.find((topic) => topic.id === 'order')!.description,
-  },
-  whatsapp: {
-    title: 'Envía tu configuración',
-    description: helpTopics.find((topic) => topic.id === 'whatsapp')!.description,
+    title: 'Envía tu diseño',
+    description: 'Con los 10 banderines listos, toca Continuar, ingresa tu número de pedido y envía tu diseño por WhatsApp.',
   },
 }
-
 export function OnboardingProvider({ children }: PropsWithChildren) {
   const hasCompleted = useOnboardingStore((state) => state.hasCompleted)
   const setHasCompleted = useOnboardingStore((state) => state.setHasCompleted)
@@ -183,14 +138,19 @@ export function OnboardingProvider({ children }: PropsWithChildren) {
                 {step === 'intro' && (
                   <Button
                     appearance="primary"
-                    onClick={() => advanceTo(targets.add ? 'add' : 'completion')}
+                    onClick={() => advanceTo('add')}
                   >
                     Comenzar
                   </Button>
                 )}
-                {step === 'duplicate' && (
-                  <Button appearance="primary" onClick={() => advanceTo('carousel')}>
+                {step === 'progress' && (
+                  <Button appearance="primary" onClick={() => advanceTo('order')}>
                     Continuar
+                  </Button>
+                )}
+                {step === 'order' && (
+                  <Button appearance="primary" onClick={complete}>
+                    Entendido
                   </Button>
                 )}
                 <Button appearance="secondary" onClick={complete}>

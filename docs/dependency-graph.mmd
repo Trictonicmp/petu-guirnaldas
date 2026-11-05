@@ -3,7 +3,7 @@ flowchart LR
 subgraph 0["src"]
 subgraph 1["app"]
 2["GarlandPage.tsx"]
-11["router.tsx"]
+14["router.tsx"]
 end
 subgraph 3["components"]
 subgraph 4["editor"]
@@ -17,8 +17,8 @@ end
 subgraph R["help"]
 S["HelpDialog.tsx"]
 end
-subgraph 12["onboarding"]
-13["OnboardingProvider.tsx"]
+subgraph V["onboarding"]
+W["OnboardingProvider.tsx"]
 end
 end
 subgraph 6["domain"]
@@ -51,19 +51,19 @@ subgraph H["services"]
 I["banderinPreview.ts"]
 J["fontEmbed.ts"]
 K["photoImport.ts"]
-V["garlandMessage.ts"]
-W["whatsapp.ts"]
+Z["garlandMessage.ts"]
+10["whatsapp.ts"]
 1C["orderRepository.ts"]
 1D["previewCache.ts"]
 1E["previewService.ts"]
 1F["rasterize.ts"]
 end
-subgraph X["config"]
-Y["whatsapp.ts"]
+subgraph X["store"]
+Y["onboardingStore.ts"]
+13["layeredGarlandStore.ts"]
 end
-subgraph Z["store"]
-10["layeredGarlandStore.ts"]
-14["onboardingStore.ts"]
+subgraph 11["config"]
+12["whatsapp.ts"]
 end
 1A["main.tsx"]
 1B["styles.css"]
@@ -72,12 +72,14 @@ end
 2-->M
 2-->Q
 2-->S
+2-->W
 2-->8
 2-->O
 2-->I
-2-->V
-2-->W
+2-->Z
 2-->10
+2-->13
+2-->Y
 5-->8
 5-->D
 5-->G
@@ -101,17 +103,17 @@ P-->I
 Q-->O
 Q-->P
 S-->U
-V-->8
+W-->U
 W-->Y
-10-->8
-10-->O
-11-->2
-13-->U
-13-->14
+Z-->8
+10-->12
+13-->8
+13-->O
+14-->2
 18-->D
 18-->17
-1A-->11
-1A-->13
+1A-->14
+1A-->W
 1A-->1B
 1E-->D
 1E-->16
