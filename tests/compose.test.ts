@@ -93,6 +93,43 @@ describe('composeSvg', () => {
     expect(svg).not.toContain('<b>')
   })
 
+  test('fits visible glyph height and centers its actual bounds', () => {
+    const measuredTemplate = { ...template, layers: template.layers.map((layer) => layer.kind === 'text' ? { ...layer, fitMode: 'glyph-bounds' as const } : layer) }
+    const text = { 'text-nombre': { kind: 'text' as const, text: 'Ana', fontId: 'lobster', colorId: 'blanco' } }
+    const measured = { ...context, measureText: () => ({ left: 0.3, right: 0.5, ascent: 0.7, descent: 0.3 }) }
+    const svg = composeSvg(measuredTemplate, assets, text, measured)
+    expect(svg).toContain('<text x="290" y="270" text-anchor="middle" xml:space="preserve" font-family="Lobster" font-size="100"')
+
+    const wide = { ...measured, measureText: () => ({ left: 3, right: 5, ascent: 0.7, descent: 0.3 }) }
+    const wideSvg = composeSvg(measuredTemplate, assets, text, wide)
+    expect(wideSvg).toContain('<text x="250" y="260" text-anchor="middle" xml:space="preserve" font-family="Lobster" font-size="50"')
+    expect(() => composeSvg(measuredTemplate, assets, text, context)).toThrow('Font measurements required')
+  })
+
+  test('fits and centers a name rotated from bottom to top', () => {
+    const rotated: Template = { ...template, layers: template.layers.map((layer) => layer.kind === 'text' ? { ...layer, fitMode: 'glyph-bounds', rotation: -90 } : layer) }
+    const text = { 'text-nombre': { kind: 'text' as const, text: 'Ana', fontId: 'lobster', colorId: 'blanco' } }
+    const short = { ...context, measureText: () => ({ left: 0.1, right: 0.1, ascent: 0.7, descent: 0.3 }) }
+    const output = composeSvg(rotated, assets, text, short)
+    expect(output).toContain('<text x="0" y="80" transform="translate(300 250) rotate(-90)"')
+    expect(output).toContain('font-size="400"')
+    const wide = { ...short, measureText: () => ({ left: 3, right: 5, ascent: 0.7, descent: 0.3 }) }
+    const longOutput = composeSvg(rotated, assets, text, wide)
+    expect(longOutput).toContain('<text x="-12.5" y="2.5" transform="translate(300 250) rotate(-90)"')
+    expect(longOutput).toContain('font-size="12.5"')
+  })
+
+  test('fits text inside the local dimensions of an inclined guide', () => {
+    const rotated: Template = { ...template, layers: template.layers.map((layer) => layer.kind === 'text' ? { ...layer, fitMode: 'glyph-bounds', guideRotation: -60 } : layer) }
+    const text = { 'text-nombre': { kind: 'text' as const, text: 'Ana', fontId: 'lobster', colorId: 'blanco' } }
+    const measured = { ...context, measureText: () => ({ left: 0.3, right: 0.5, ascent: 0.7, descent: 0.3 }) }
+    const output = composeSvg(rotated, assets, text, measured)
+    expect(output).toContain('<text x="-10" y="20" transform="translate(300 250) rotate(-60)"')
+    expect(output).toContain('font-size="100"')
+    const wide = { ...measured, measureText: () => ({ left: 3, right: 5, ascent: 0.7, descent: 0.3 }) }
+    expect(composeSvg(rotated, assets, text, wide)).toContain('font-size="50"')
+  })
+
   test('omits text and photo layers without overrides or with blank text', () => {
     const svg = composeSvg(template, assets, { 'text-nombre': { kind: 'text', text: '  ', fontId: 'lobster', colorId: 'blanco' } }, context)
     expect(svg).not.toContain('<text')

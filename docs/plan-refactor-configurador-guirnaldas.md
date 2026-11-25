@@ -77,7 +77,7 @@ No se implementará:
 -   Creación de plantillas por parte del cliente.
 -   Selección o edición de capas técnicas.
 -   Dibujo libre.
--   Transformaciones arbitrarias de elementos.
+-   Transformaciones libres de elementos controladas por el cliente. La plantilla sí puede declarar ángulos fijos permitidos para texto (por ejemplo, 60 grados); el cliente solo elige entre esas opciones y no puede arrastrar, rotar o deformar texto libremente.
 -   Modificación de las máscaras de recorte.
 -   Modificación de las capas fijas.
 -   Administración de inventario.
@@ -168,18 +168,21 @@ Se deben distinguir tres estados visuales y funcionales:
   ----------------------------------- -----------------------------------
   Vacío                               No tiene diseño seleccionado.
 
-  Configurado                         Tiene un diseño y sus opciones
-                                      requeridas están completas.
+  Configurado                         Tiene un diseño y todas las
+                                      opciones marcadas como obligatorias
+                                      por la plantilla están completas.
 
   Incompleto                          Tiene diseño, pero le faltan
                                       personalizaciones obligatorias.
   -----------------------------------------------------------------------
 
-Un banderín no debe considerarse completo únicamente por haber
-seleccionado una plantilla.
+El estado incompleto se usa únicamente cuando una capacidad está
+declarada explícitamente como obligatoria. El texto y la fotografía son
+opcionales en el flujo actual: los avisos indican que se pueden
+personalizar, pero no bloquean la guirnalda ni el envío.
 
-La validación debe considerar los requisitos específicos de la
-plantilla.
+La validación considera los requisitos específicos de la plantilla; la
+ausencia de un override opcional no es un error.
 
 ## 2.4 Layout principal
 
@@ -261,8 +264,9 @@ fabricación.
 
 Al enviar:
 
-1.  Se validan los 10 banderines (todos configurados y sin pendientes
-    obligatorios).
+1.  Se validan las 10 posiciones y las capacidades obligatorias
+    declaradas por cada plantilla. Texto y fotografía pueden omitirse
+    mientras la plantilla no los marque como obligatorios.
 2.  Se suben las fotografías locales a Supabase.
 3.  Se ejecuta `create_order` con una clave de idempotencia generada en
     el cliente y guardada en el borrador, para que un reintento no
@@ -375,6 +379,12 @@ Permite cambiar los colores habilitados por el negocio.
 -   Utilizar únicamente colores de la paleta autorizada.
 -   No mostrar selectores hexadecimales al cliente.
 -   La opción puede controlar una o varias capas internas agrupadas.
+-   Una opción comercial puede incluir un acabado (por ejemplo,
+    escarcha) y metadatos de producción. El cliente solo elige opciones
+    predefinidas por el diseño.
+-   Las opciones de color/acabado pueden restringirse según otras
+    opciones seleccionadas; esas compatibilidades se validan en dominio
+    y no solo ocultando controles en la interfaz.
 
 ### Patrón
 
@@ -384,6 +394,10 @@ Permite seleccionar patrones predefinidos.
 -   Respetar el área de aplicación declarada por la plantilla.
 -   No permitir que el usuario cree patrones.
 -   No mostrar esta pestaña si el diseño no tiene patrones disponibles.
+-   Los patrones repetibles se definen como celdas SVG independientes,
+    con tamaño físico declarado. Cada plantilla especifica el área de
+    aplicación y las combinaciones de patrón/fondo/acabado permitidas;
+    el cliente no ajusta escala ni posición libremente.
 
 ### Texto
 
@@ -393,9 +407,22 @@ Permite personalizar texto.
 -   Límite de caracteres definido por plantilla.
 -   Tipografías permitidas.
 -   Soporte para caracteres en español.
--   Alineación mediante controles limitados.
+-   Las frases se centran horizontal y verticalmente en el área guía;
+    cualquier alineación alternativa debe declararse para el diseño.
 -   Previsualización inmediata.
 -   Conversión a trazos para exportación de corte.
+-   La plantilla puede permitir texto de frase de hasta 30 palabras y
+    declarar tamaños predefinidos en puntos. El texto se distribuye en
+    varias líneas y se centra horizontal y verticalmente dentro del área
+    guía.
+-   La plantilla también puede declarar un modo de inicial: una sola
+    letra, convertida a mayúscula, centrada y ajustada al mayor tamaño
+    posible dentro del área guía, sin deformarla.
+-   La plantilla declara los ángulos de texto permitidos. Puede ofrecer
+    horizontal, vertical o un ángulo fijo como 60 grados; no se ofrece
+    rotación libre.
+-   Si el texto no cabe con el tamaño elegido, se avisa y se pide
+    corregirlo antes del envío; nunca se recorta silenciosamente.
 
 No se implementará edición tipográfica libre.
 
@@ -580,22 +607,48 @@ El cliente podrá:
 
 -   Escribir texto.
 -   Seleccionar una fuente permitida.
--   Utilizar alineación horizontal o vertical limitada.
+-   Utilizar alineación horizontal o vertical limitada y seleccionar
+    únicamente los ángulos declarados por la plantilla.
+-   En diseños de frase, escribir hasta 30 palabras, seleccionar un
+    tamaño predefinido en puntos y ver el texto centrado en varias
+    líneas dentro del área guía.
 -   Visualizar los cambios inmediatamente.
 -   Centrar el texto mediante una acción.
 
-El movimiento directo del texto podrá habilitarse únicamente si la
-plantilla lo permite.
+Las frases impresas dentro de un área guía se mantienen centradas y no
+se pueden mover directamente. Para otros textos, el movimiento solo se
+habilita si la plantilla lo permite.
+
+La inicial también se mantiene centrada y no se mueve directamente. Su
+tamaño se calcula automáticamente según la fuente y el área; no se
+deforma ni se recorta. La vista previa debe coincidir con el texto
+convertido a trazos para producción.
 
 No se permitirá salir del área editable ni modificar libremente su
-tamaño, rotación o deformación.
+tamaño, rotación o deformación. Los ángulos y los tamaños seleccionables
+son presets declarados por diseño, no controles arbitrarios.
 
 ### Reglas iniciales
 
 -   Longitud máxima declarada por plantilla.
+-   En nombres con ajuste al área, la altura visible de las letras llena
+    el alto disponible y se reduce proporcionalmente solo si el ancho
+    del texto lo requiere. El cálculo usa métricas de la fuente real.
+-   Límite opcional de palabras declarado por plantilla (hasta 30 para
+    frases).
 -   Fuentes aprobadas.
+-   Tamaños en puntos permitidos por plantilla cuando se trate de texto
+    impreso de frase.
 -   Glifos en español: `ñ`, vocales acentuadas y signos de apertura.
--   Ajuste automático dentro de límites seguros.
+-   En modo inicial, aceptar una sola letra española, incluida `ñ` y
+    las vocales acentuadas, normalizarla a mayúscula y avisar cuando la
+    entrada no sea válida o la fuente no contenga el glifo. Una inicial
+    vacía no bloquea el envío salvo que la plantilla la haga obligatoria.
+-   Distribución multilínea centrada y comprobación con métricas reales
+    de fuente. Si el tamaño elegido no cabe, se muestra un error y no se
+    permite enviar hasta corregir o borrar el texto.
+-   Ángulos permitidos declarados por plantilla; el área guía puede
+    tener una matriz affine de Corel con rotación.
 -   Conversión a trazos para SVG de corte.
 
 ------------------------------------------------------------------------
@@ -621,6 +674,7 @@ type Rect = {
   y: number
   width: number
   height: number
+  rotation?: number
 }
 
 type Layer = {
@@ -637,6 +691,12 @@ type Layer = {
 
 `area` representa el área delimitadora permitida para texto o
 fotografía.
+
+Para un rectángulo guía rotado, `x`, `y`, `width` y `height` describen
+el rectángulo local antes de rotarlo; `rotation` es el ángulo en grados
+alrededor de su centro. El importador debe resolver la matriz affine que
+Corel exporta y conservar tamaño, posición y ángulo en coordenadas del
+`viewBox`.
 
 La geometría de recorte vive en una capa `mask-*` del SVG. Las capas de
 tipo `mask` no son editables. La capacidad de foto la referencia con
@@ -698,8 +758,12 @@ type TemplateCapability =
       label: string
       layerId: string
       area: Rect
+      mode?: 'text' | 'initial'
       maxLength: number
+      maxWords?: number
       fontIds: string[]
+      fontSizesPt?: number[]
+      allowedAnglesDeg?: number[]
     }
   | {
       id: string
@@ -816,6 +880,11 @@ Reglas:
 -   El orden de capas en Corel define el orden `z`.
 
 Las capas `photo-*` y `text-*` definen áreas editables.
+
+Para una inicial se utiliza también un rectángulo guía de texto; el
+modo de inicial y las fuentes permitidas se declaran en la configuración
+del diseño, no se deducen solo del nombre de la capa. El rectángulo guía
+no forma parte del resultado visible o de producción.
 
 Las máscaras deben poder asociarse explícitamente con su fotografía.
 
@@ -1410,7 +1479,8 @@ Reutilizar `opentype.js`.
 Generar SVG de corte con texto convertido a `<path>`.
 
 **Criterio:** texto con mismo bounding box que preview y resultado
-correcto para caracteres en español.
+correcto para caracteres en español, incluida una inicial centrada y
+ajustada al área de su plantilla.
 
 ### PBI 2.5 --- Máscaras y transformaciones de fotografía
 
@@ -1501,6 +1571,8 @@ Implementar:
 -   Alineación.
 -   Validación.
 -   Longitud máxima.
+-   Modo de inicial con una letra, mayúscula, validación y ajuste
+    automático al área guía.
 -   Integración con `visualViewport`.
 -   Preview en vivo.
 
@@ -1782,6 +1854,37 @@ Realizar pruebas de rendimiento en dispositivos móviles de gama baja.
 10. Experiencia de teclado virtual en edición de texto.
 11. Gestos táctiles del editor y del carrusel.
 
+## 14.1 Pendientes priorizados para pruebas reales y cierre
+
+Las pruebas internas con SVG de Corel pueden comenzar de forma incremental
+en cuanto cada diseño esté importado; no equivalen a autorizar pedidos
+reales ni sustituyen las pruebas de producción de extremo a extremo.
+
+1.  **Preparar e importar contenido:** exportar y revisar al menos tres
+    SVG representativos, sus capas, medidas, máscaras y guías; registrar
+    diseños, fuentes, opciones y versiones. Verificar los resultados
+    visualmente y detectar errores de importación.
+2.  **Completar personalización:** implementar texto de nombre, frase e
+    inicial; leer áreas inclinadas de Corel; usar métricas reales,
+    validar límites y comprobar equivalencia entre vista previa y
+    trazos. Integrar patrones repetibles, escarcha y compatibilidades
+    entre opciones de cada diseño.
+3.  **Terminar la experiencia del cliente:** rutas y catálogo por
+    colección; borrador independiente con recuperación y fotos locales;
+    controles, avisos y accesibilidad en escritorio y móvil.
+4.  **Completar pedidos y taller:** subida de fotos originales,
+    retención y eliminación a los 20 días, creación idempotente del
+    pedido, enlace de revisión, manejo de fotos caducadas y descarga de
+    archivos de producción con fotos y texto a trazos.
+5.  **Cerrar calidad y publicación:** automatizar la ingesta y
+    validación de SVG, probar colecciones y pedidos versionados,
+    exportaciones, seguridad, accesibilidad y rendimiento en móviles;
+    actualizar la documentación y ejecutar los chequeos del proyecto.
+
+La integración y las pruebas de cada diseño deben confirmar también
+que el resultado exportado conserva las dimensiones físicas necesarias
+para imprimir y cortar.
+
 ------------------------------------------------------------------------
 
 # 15. Criterios generales de aceptación
@@ -1797,6 +1900,8 @@ El refactor no se considera terminado hasta que:
 -   Las fotografías puedan moverse y escalarse dentro de máscaras
     predefinidas.
 -   El texto respete los límites de su plantilla.
+-   La inicial, si el diseño la ofrece, sea una sola letra centrada y
+    ajustada al área, con resultado equivalente en el archivo de corte.
 -   La vista previa y la exportación produzcan resultados equivalentes.
 -   Los pedidos se puedan guardar y recuperar.
 -   Los pedidos antiguos sigan funcionando.

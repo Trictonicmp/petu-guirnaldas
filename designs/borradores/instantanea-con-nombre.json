@@ -1,0 +1,53 @@
+{
+  "id": "instantanea-con-nombre",
+  "nombre": "Instantánea con nombre",
+  "svg": "instantanea-con-nombre.svg",
+  "version": 1,
+  "ancho_mm": 99.4118,
+  "viewbox_ancho": 2170.36,
+  "capas": [
+    {
+      "origen": "Capa_x0020_1",
+      "tipo": "fijo"
+    },
+    {
+      "origen": "patron-mascota",
+      "tipo": "patron",
+      "etiqueta": "Color del patrón",
+      "paleta": "mascota-mini",
+      "predeterminado": "rosa"
+    },
+    {
+      "origen": "area-foto",
+      "tipo": "foto",
+      "mascara": "rectangular"
+    },
+    {
+      "origen": "marco-instantanea",
+      "tipo": "color",
+      "etiqueta": "Acabado del marco",
+      "paleta": "hueso",
+      "predeterminado": "blanco-natural"
+    },
+    {
+      "origen": "estrella",
+      "tipo": "color",
+      "etiqueta": "Color de la estrella",
+      "paleta": "estrella-instantanea",
+      "predeterminado": "dorado"
+    },
+    {
+      "origen": "area-texto",
+      "tipo": "texto",
+      "maximo_caracteres": 20,
+      "fuentes": ["guirnaldas"],
+      "fuente_predeterminada": "guirnaldas",
+      "paleta_color": "texto-huesito",
+      "color_predeterminado": "rojo-navidad"
+    },
+    {
+      "origen": "ojillo",
+      "tipo": "fijo"
+    }
+  ]
+}

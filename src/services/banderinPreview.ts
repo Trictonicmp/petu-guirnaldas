@@ -1,7 +1,8 @@
-import { christmasDesigns, type DesignEntry } from '../domain/content/designs'
+import { availableChristmasDesigns, type DesignEntry } from '../domain/content/designs'
 import type { CorelImport } from '../domain/content/corel'
 import { composeSvg } from '../domain/render/compose'
 import { defaultRenderContext } from '../domain/render/palettes'
+import { countWords, layoutPrintedLayer } from '../domain/render/textLayout'
 import type { Overrides } from '../domain/template/types'
 import { embedFonts, type EmbeddedFont } from './fontEmbed'
 
@@ -16,27 +17,98 @@ export const editorRenderContext = {
 }
 
 const embeddedFonts: EmbeddedFont[] = editorFonts.map(({ family, url }) => ({ family, url }))
+const loadedFonts = new Map<string, Promise<FontFace>>()
+
+function loadEditorFont(id: string): Promise<FontFace> {
+  const font = editorFonts.find((entry) => entry.id === id)
+  if (!font) throw new Error(`Fuente no disponible: ${id}`)
+  let loading = loadedFonts.get(id)
+  if (!loading) {
+    loading = new FontFace(font.family, `url("${font.url}")`).load().then((face) => {
+      document.fonts.add(face)
+      return face
+    })
+    loading.catch(() => loadedFonts.delete(id))
+    loadedFonts.set(id, loading)
+  }
+  return loading
+}
 
 export type DesignImports = Record<string, CorelImport>
 
 let importsPromise: Promise<DesignImports> | undefined
+let importsKey: string | undefined
+
+async function textMeasurement(fontIds: string[]) {
+  await Promise.all([...new Set(fontIds)].map(loadEditorFont))
+  const canvas = fontIds.length ? document.createElement('canvas').getContext('2d') : null
+  if (fontIds.length && !canvas) throw new Error('No se puede medir el texto en este navegador.')
+  return (text: string, fontId: string) => {
+    if (!canvas) throw new Error('No se puede medir el texto en este navegador.')
+    const family = editorRenderContext.fonts[fontId]
+    if (!family) throw new Error(`Fuente no disponible: ${fontId}`)
+    canvas.font = `1000px "${family}"`
+    canvas.textAlign = 'center'
+    canvas.textBaseline = 'alphabetic'
+    const metric = canvas.measureText(text)
+    return {
+      left: metric.actualBoundingBoxLeft / 1000,
+      right: metric.actualBoundingBoxRight / 1000,
+      ascent: metric.actualBoundingBoxAscent / 1000,
+      descent: metric.actualBoundingBoxDescent / 1000,
+    }
+  }
+}
+
+export async function printedTextIssue(imported: CorelImport, overrides: Overrides): Promise<string | undefined> {
+  for (const layer of imported.template.layers) {
+    if (layer.kind !== 'text' || !layer.printed) continue
+    const override = overrides[layer.id]
+    if (override?.kind !== 'text' || !override.text.trim()) continue
+    if (countWords(override.text) > layer.printed.maxWords) return `La frase supera ${layer.printed.maxWords} palabras.`
+    if (override.text.length > layer.maxLength) return 'La frase es demasiado larga.'
+    const size = override.sizePt ?? layer.printed.defaultSizePt
+    if (!layer.printed.sizesPt.includes(size) || !layer.fontIds.includes(override.fontId)) return 'El tamaño o la fuente de la frase no son válidos.'
+    const measure = await textMeasurement([override.fontId])
+    if (!layoutPrintedLayer(imported.template, layer, override.text, override.fontId, size, measure).fits) {
+      return 'La frase no cabe en el área. Reduce el tamaño o modifica el texto.'
+    }
+  }
+}
 
 /** Descarga e importa los SVG de todos los diseños una sola vez. */
-export function loadDesignImports(designs: DesignEntry[] = christmasDesigns): Promise<DesignImports> {
-  importsPromise ??= Promise.all(designs.map(async (entry) => {
+export function loadDesignImports(designs: DesignEntry[] = availableChristmasDesigns): Promise<DesignImports> {
+  const key = JSON.stringify(designs.map(({ id, svgUrl }) => [id, svgUrl]))
+  if (importsPromise && importsKey === key) return importsPromise
+  importsKey = key
+  importsPromise = Promise.all(designs.map(async (entry) => {
     const response = await fetch(entry.svgUrl)
     if (!response.ok) throw new Error(`No se pudo cargar la plantilla (${response.status}).`)
     const result = entry.importSvg(await response.text())
     if (result.issues.length) throw new Error(result.issues.map(({ message }) => message).join(' '))
     return [entry.id, result] as const
   })).then((entries) => Object.fromEntries(entries))
-  importsPromise.catch(() => { importsPromise = undefined })
+  importsPromise.catch(() => {
+    if (importsKey === key) {
+      importsPromise = undefined
+      importsKey = undefined
+    }
+  })
   return importsPromise
 }
 
 export async function renderBanderinSvg(imported: CorelImport, overrides: Overrides, scope: string): Promise<string> {
-  const composed = composeSvg(imported.template, imported.assets, overrides, editorRenderContext, scope)
-  return embedFonts(composed, embeddedFonts).catch(() => composed)
+  const textLayers = imported.template.layers.filter((layer) => layer.kind === 'text' && (layer.fitMode === 'glyph-bounds' || layer.printed))
+  const fontIds = textLayers.flatMap((layer) => {
+    const override = overrides[layer.id]
+    return override?.kind === 'text' && override.text.trim() ? [override.fontId] : []
+  })
+  const measureText = await textMeasurement(fontIds)
+  const composed = composeSvg(imported.template, imported.assets, overrides, {
+    ...editorRenderContext,
+    measureText,
+  }, scope)
+  return embedFonts(composed, embeddedFonts)
 }
 
 const previewCache = new Map<string, Promise<string>>()
@@ -48,6 +120,7 @@ export function getBanderinPreviewUrl(designId: string, imported: CorelImport, o
   if (!url) {
     url = renderBanderinSvg(imported, overrides, `p${previewCache.size}`)
       .then((svg) => URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })))
+    url.catch(() => previewCache.delete(key))
     previewCache.set(key, url)
   }
   return url

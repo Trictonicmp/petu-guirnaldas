@@ -1,0 +1,45 @@
+{
+  "id": "estrella-inicial",
+  "nombre": "Estrella inicial",
+  "svg": "estrella-inicial.svg",
+  "version": 1,
+  "ancho_mm": 131.007,
+  "viewbox_ancho": 908.13,
+  "capas": [
+    {
+      "origen": "base",
+      "tipo": "color",
+      "etiqueta": "Color del borde",
+      "paleta": "estrella-instantanea",
+      "opciones": ["plateado", "dorado", "verde-metalico", "rojo-metalico"],
+      "predeterminado": "plateado"
+    },
+    {
+      "origen": "base-patron",
+      "tipo": "patron",
+      "etiqueta": "Relleno interior",
+      "paleta": "patrones-estrella-inicial",
+      "opciones": [
+        "kraft-rayas-rojo-navidad",
+        "kraft-rayas-verde-musgo",
+        "blanco-mascota-rosa",
+        "blanco-mascota-rojo-navidad",
+        "blanco-mascota-verde-musgo"
+      ],
+      "predeterminado": "kraft-rayas-rojo-navidad"
+    },
+    {
+      "origen": "area-inicial",
+      "tipo": "texto",
+      "maximo_caracteres": 1,
+      "fuentes": ["guirnaldas"],
+      "fuente_predeterminada": "guirnaldas",
+      "paleta_color": "texto-huesito",
+      "color_predeterminado": "dorado"
+    },
+    {
+      "origen": "ojillo",
+      "tipo": "fijo"
+    }
+  ]
+}

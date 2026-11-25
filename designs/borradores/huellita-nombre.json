@@ -1,0 +1,34 @@
+{
+  "id": "huellita-nombre",
+  "nombre": "Huellita nombre",
+  "svg": "huellita-nombre.svg",
+  "version": 1,
+  "ancho_mm": 119.341,
+  "viewbox_ancho": 1864.43,
+  "capas": [
+    {
+      "origen": "base",
+      "tipo": "color",
+      "etiqueta": "Color de la base",
+      "paleta": "base-huellita-nombre",
+      "predeterminado": "rosa-pastel"
+    },
+    {
+      "origen": "contornos",
+      "tipo": "fijo"
+    },
+    {
+      "origen": "area-texto",
+      "tipo": "texto",
+      "maximo_caracteres": 10,
+      "fuentes": ["guirnaldas"],
+      "fuente_predeterminada": "guirnaldas",
+      "paleta_color": "colores-huellita",
+      "color_predeterminado": "dorado"
+    },
+    {
+      "origen": "ojillo",
+      "tipo": "fijo"
+    }
+  ]
+}

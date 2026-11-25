@@ -1,6 +1,7 @@
 import { photoCoverSize } from './photoFrame'
 import type { Layer, Overrides, PhotoLayer, Rect, Template, TextLayer } from '../template/types'
 import { escapeXml, gradientMarkup, type FillDef, type RenderContext } from './fills'
+import { layoutPrintedLayer } from './textLayout'
 
 // Markup interno (sin <svg>) de cada capa. Las capas editables (color/pattern) no deben traer fill propio.
 export type LayerAssets = Record<string, string>
@@ -9,6 +10,7 @@ const AVG_CHAR_WIDTH_EM = 0.55
 const SHADOW_UNIT = 0.004
 
 const round = (value: number) => Math.round(value * 100) / 100
+const precise = (value: number) => Math.round(value * 1000000) / 1000000
 
 export function fitTextSize(text: string, area: Rect): number {
   const byWidth = area.width / (Math.max(text.length, 1) * AVG_CHAR_WIDTH_EM)
@@ -65,6 +67,35 @@ export function composeSvg(
     const swatch = context.swatches[layer.colorPaletteId]?.[override.colorId]
     const fill = swatch ? fillRef(swatch, layer.id) : '#000'
     const family = escapeXml(context.fonts[override.fontId] ?? 'sans-serif')
+    if (layer.printed) {
+      if (!context.measureText) throw new Error(`Font measurements required for layer "${layer.id}"`)
+      const layout = layoutPrintedLayer(template, layer, override.text, override.fontId, override.sizePt ?? layer.printed.defaultSizePt, context.measureText)
+      const clipId = `${prefix}text-clip-${layer.id}`
+      defs.push(`<clipPath id="${clipId}"><rect x="${layer.area.x}" y="${layer.area.y}" width="${layer.area.width}" height="${layer.area.height}"/></clipPath>`)
+      const lines = layout.lines.map(({ text, y }) => `<tspan x="${precise(layout.centerX)}" y="${precise(layout.centerY + y)}">${escapeXml(text)}</tspan>`).join('')
+      group(layer, `<text text-anchor="middle" xml:space="preserve" font-family="${family}" font-size="${precise(layout.fontSize)}" fill="${fill}">${lines}</text>`, ` clip-path="url(#${clipId})"`)
+      return
+    }
+    if (layer.fitMode === 'glyph-bounds') {
+      if (!context.measureText) throw new Error(`Font measurements required for layer "${layer.id}"`)
+      const { left, right, ascent, descent } = context.measureText(override.text, override.fontId)
+      const width = left + right
+      const height = ascent + descent
+      if (![left, right, ascent, descent, width, height].every(Number.isFinite) || width <= 0 || height <= 0) {
+        throw new Error(`Invalid font measurements for layer "${layer.id}"`)
+      }
+      const rotated = layer.rotation !== undefined || layer.guideRotation !== undefined
+      const availableWidth = layer.rotation !== undefined ? layer.area.height : layer.area.width
+      const availableHeight = layer.rotation !== undefined ? layer.area.width : layer.area.height
+      const scale = Math.min(availableWidth / width, availableHeight / height)
+      const cx = layer.area.x + layer.area.width / 2
+      const cy = layer.area.y + layer.area.height / 2
+      const x = (rotated ? 0 : cx) + (left - right) * scale / 2
+      const y = (rotated ? 0 : cy) + (ascent - descent) * scale / 2
+      const transform = rotated ? ` transform="translate(${precise(cx)} ${precise(cy)}) rotate(${precise(layer.guideRotation ?? layer.rotation ?? 0)})"` : ''
+      group(layer, `<text x="${precise(x)}" y="${precise(y)}"${transform} text-anchor="middle" xml:space="preserve" font-family="${family}" font-size="${precise(scale)}" fill="${fill}">${escapeXml(override.text)}</text>`)
+      return
+    }
     const size = fitTextSize(override.text, layer.area)
     const cx = round(layer.area.x + layer.area.width / 2)
     const cy = round(layer.area.y + layer.area.height / 2)
@@ -98,7 +129,7 @@ export function composeSvg(
       case 'color': {
         const options = context.swatches[layer.paletteId] ?? {}
         const override = overrides[layer.id]
-        const optionId = override?.kind === 'color' ? override.optionId : Object.keys(options)[0]
+        const optionId = override?.kind === 'color' ? override.optionId : layer.optionIds?.[0] ?? Object.keys(options)[0]
         const fill = optionId ? options[optionId] : undefined
         group(layer, getAsset(assets, layer), fill ? ` fill="${fillRef(fill, layer.id)}"` : '')
         break
@@ -106,14 +137,19 @@ export function composeSvg(
       case 'pattern': {
         const options = context.patterns[layer.paletteId] ?? {}
         const override = overrides[layer.id]
-        const optionId = override?.kind === 'pattern' ? override.optionId : Object.keys(options)[0]
+        const optionId = override?.kind === 'pattern' ? override.optionId : layer.optionIds?.[0] ?? Object.keys(options)[0]
         const pattern = optionId ? options[optionId] : undefined
         if (!pattern) {
           group(layer, getAsset(assets, layer))
           break
         }
+        if (pattern.fill) {
+          group(layer, getAsset(assets, layer), ` fill="${fillRef(pattern.fill, layer.id)}"`)
+          break
+        }
         const patternId = `${prefix}fill-${layer.id}`
-        defs.push(`<pattern id="${patternId}" patternUnits="userSpaceOnUse" width="${pattern.width}" height="${pattern.height}">${pattern.tile}</pattern>`)
+        const patternScale = pattern.unitsPerMm && template.unitsPerMm ? template.unitsPerMm / pattern.unitsPerMm : 1
+        defs.push(`<pattern id="${patternId}" patternUnits="userSpaceOnUse" width="${pattern.width}" height="${pattern.height}"${patternScale === 1 ? '' : ` patternTransform="scale(${patternScale})"`}>${pattern.tile}</pattern>`)
         group(layer, getAsset(assets, layer), ` fill="url(#${patternId})"`)
         break
       }

@@ -1,0 +1,34 @@
+{
+  "id": "marco-vintage",
+  "nombre": "Marco vintage",
+  "svg": "marco-vintage.svg",
+  "version": 1,
+  "ancho_mm": 99.5875,
+  "viewbox_ancho": 1355.44,
+  "capas": [
+    {
+      "origen": "base-color",
+      "tipo": "color",
+      "etiqueta": "Color de la base",
+      "paleta": "estrella-instantanea",
+      "opciones": ["verde-pino", "rosa", "rojo-navidad", "dorado", "plateado", "rojo-metalico", "verde-metalico"],
+      "predeterminado": "rojo-navidad"
+    },
+    {
+      "origen": "area-foto",
+      "tipo": "foto",
+      "mascara": "vectorial"
+    },
+    {
+      "origen": "marco-foto",
+      "tipo": "color",
+      "etiqueta": "Color del marco",
+      "paleta": "marco-vintage",
+      "predeterminado": "blanco-natural"
+    },
+    {
+      "origen": "ojillo",
+      "tipo": "fijo"
+    }
+  ]
+}

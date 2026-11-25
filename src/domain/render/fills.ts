@@ -4,12 +4,14 @@ export type FillDef =
   | { type: 'solid'; color: string }
   | { type: 'gradient'; stops: GradientStop[]; angle?: number }
 
-export type PatternDef = { tile: string; width: number; height: number }
+export type PatternDef = { tile: string; width: number; height: number; previewColor?: string; unitsPerMm?: number; fill?: FillDef }
 
 export type RenderContext = {
   swatches: Record<string, Record<string, FillDef>>
   patterns: Record<string, Record<string, PatternDef>>
   fonts: Record<string, string>
+  /** Límites visibles en unidades de un em, relativos al centro y a la línea base. */
+  measureText?: (text: string, fontId: string) => { left: number; right: number; ascent: number; descent: number }
 }
 
 export const escapeXml = (value: string) =>

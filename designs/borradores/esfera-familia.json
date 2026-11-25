@@ -1,0 +1,72 @@
+{
+  "id": "esfera-familia",
+  "nombre": "Esfera familia",
+  "svg": "esfera-familia.svg",
+  "version": 1,
+  "ancho_mm": 150.185,
+  "viewbox_ancho": 1996.06,
+  "capas": [
+    {
+      "origen": "base",
+      "tipo": "patron",
+      "etiqueta": "Patrón de la base",
+      "paleta": "patrones-huesito-nombre",
+      "opciones": [
+        "mascota-rosa-pastel",
+        "mascota-rosa",
+        "mascota-rojo-navidad",
+        "mascota-verde-musgo",
+        "liso-dorado",
+        "liso-plateado"
+      ],
+      "predeterminado": "mascota-rosa-pastel"
+    },
+    {
+      "origen": "color-estatico",
+      "tipo": "fijo"
+    },
+    {
+      "origen": "area-texto",
+      "tipo": "texto",
+      "maximo_caracteres": 20,
+      "fuentes": [
+        "guirnaldas"
+      ],
+      "fuente_predeterminada": "guirnaldas",
+      "paleta_color": "marco-huesito",
+      "colores_permitidos": [
+        "dorado",
+        "plateado",
+        "rojo-metalico",
+        "verde-metalico"
+      ],
+      "color_predeterminado": "dorado"
+    },
+    {
+      "origen": "corazon",
+      "tipo": "color",
+      "etiqueta": "Color del corazón",
+      "paleta": "marco-corazon-foto",
+      "opciones": [
+        "rosa",
+        "rosa-pastel",
+        "rojo-navidad",
+        "dorado",
+        "plateado"
+      ],
+      "predeterminado": "rosa"
+    },
+    {
+      "origen": "texto-predeterminado",
+      "tipo": "fijo"
+    },
+    {
+      "origen": "adorno",
+      "tipo": "fijo"
+    },
+    {
+      "origen": "ojillo",
+      "tipo": "fijo"
+    }
+  ]
+}

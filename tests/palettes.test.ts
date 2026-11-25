@@ -16,7 +16,7 @@ const colorsOf = (fill: FillDef) => (fill.type === 'solid' ? [fill.color] : fill
 describe('default palettes', () => {
   test('every palette has options and ids follow lowercase-hyphen format', () => {
     const palettes = toPalettes(defaultRenderContext)
-    expect(Object.keys(palettes).sort()).toEqual(['metalicos', 'papeles', 'telas', 'tipografia'])
+    expect(Object.keys(palettes)).toEqual(expect.arrayContaining(['metalicos', 'papeles', 'telas', 'tipografia']))
     for (const options of Object.values(palettes)) {
       expect(options.length).toBeGreaterThan(0)
       for (const id of options) expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/)

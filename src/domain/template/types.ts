@@ -10,14 +10,20 @@ type LayerBase = {
 
 export type FixedLayer = LayerBase & { kind: 'fixed' }
 export type MaskLayer = LayerBase & { kind: 'mask' }
-export type ColorLayer = LayerBase & { kind: 'color'; paletteId: string }
-export type PatternLayer = LayerBase & { kind: 'pattern'; paletteId: string }
+export type ColorLayer = LayerBase & { kind: 'color'; paletteId: string; optionIds?: string[] }
+export type PatternLayer = LayerBase & { kind: 'pattern'; paletteId: string; optionIds?: string[] }
 export type TextLayer = LayerBase & {
   kind: 'text'
   area: Rect
   maxLength: number
   fontIds: string[]
   colorPaletteId: string
+  colorOptionIds?: string[]
+  fitMode?: 'glyph-bounds'
+  rotation?: -90 | 90
+  /** Ángulo de un área guía con dimensiones expresadas en sus propios ejes. */
+  guideRotation?: number
+  printed?: { maxWords: number; sizesPt: number[]; defaultSizePt: number }
   /** Tamaño mínimo de fuente, en unidades del viewBox: si el texto no cabe con ese tamaño, es demasiado largo. */
   minFontSize?: number
 }
@@ -30,6 +36,7 @@ export type Template = {
   version: number
   viewBox: string
   layers: Layer[]
+  unitsPerMm?: number
 }
 
 export type PhotoTransform = { x: number; y: number; scale: number; rotation: number }
@@ -37,7 +44,7 @@ export type PhotoTransform = { x: number; y: number; scale: number; rotation: nu
 export type LayerOverride =
   | { kind: 'color'; optionId: string }
   | { kind: 'pattern'; optionId: string }
-  | { kind: 'text'; text: string; fontId: string; colorId: string }
+  | { kind: 'text'; text: string; fontId: string; colorId: string; sizePt?: number }
   | { kind: 'photo'; url: string; transform: PhotoTransform; aspect?: number; sourceWidth?: number }
 
 export type Overrides = Record<string, LayerOverride>

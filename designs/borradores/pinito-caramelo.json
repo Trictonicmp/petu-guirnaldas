@@ -1,0 +1,38 @@
+{
+  "id": "pinito-caramelo",
+  "nombre": "Pinito caramelo",
+  "svg": "pinito-caramelo.svg",
+  "version": 1,
+  "ancho_mm": 96.9192,
+  "viewbox_ancho": 1021.29,
+  "capas": [
+    {
+      "origen": "base-patron",
+      "tipo": "patron",
+      "etiqueta": "Patrón de rayas",
+      "paleta": "rayas",
+      "predeterminado": "rojo-navidad"
+    },
+    {
+      "origen": "color-base",
+      "tipo": "color",
+      "etiqueta": "Color de la base",
+      "paleta": "base-pinito",
+      "predeterminado": "rosa-light"
+    },
+    {
+      "origen": "area-texto",
+      "tipo": "texto",
+      "maximo_caracteres": 20,
+      "fuentes": ["guirnaldas"],
+      "fuente_predeterminada": "guirnaldas",
+      "paleta_color": "texto-huesito",
+      "colores_permitidos": ["dorado", "plateado", "rojo-metalico", "verde-metalico"],
+      "color_predeterminado": "dorado"
+    },
+    {
+      "origen": "ojillo",
+      "tipo": "fijo"
+    }
+  ]
+}

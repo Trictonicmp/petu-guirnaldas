@@ -16,9 +16,9 @@ import {
   Spinner,
 } from '@fluentui/react-components'
 import { DeleteRegular, InfoRegular, QuestionCircleRegular } from '@fluentui/react-icons'
-import { christmasDesigns } from '../domain/content/designs'
+import { availableChristmasDesigns, christmasDesigns } from '../domain/content/designs'
 import { countConfigured, isGarlandComplete, MAX_LAYERED_BANDERINES } from '../domain/garland/layered'
-import { loadDesignImports, type DesignImports } from '../services/banderinPreview'
+import { loadDesignImports, printedTextIssue, type DesignImports } from '../services/banderinPreview'
 import { buildLayeredWhatsAppMessage } from '../services/garlandMessage'
 import { getWhatsAppUrl } from '../services/whatsapp'
 import { useLayeredGarlandStore } from '../store/layeredGarlandStore'
@@ -56,12 +56,28 @@ export default function App() {
   const [orderError, setOrderError] = useState('')
   const [helpOpen, setHelpOpen] = useState(false)
   const [scrollRequest, setScrollRequest] = useState<{ index: number; id: number } | null>(null)
+  const [textCheck, setTextCheck] = useState<{ slots?: typeof slots; imports?: DesignImports; issue: string }>({ issue: '' })
 
   useEffect(() => {
     loadDesignImports()
       .then(setImports)
       .catch((error: unknown) => setLoadError(error instanceof Error ? error.message : 'No se pudo cargar los diseños.'))
-  }, [])
+  }, [availableChristmasDesigns])
+
+  useEffect(() => {
+    let cancelled = false
+    if (!imports) return
+    void Promise.all(slots.map(async (slot, index) => {
+      if (!slot || !imports[slot.designId]) return undefined
+      const issue = await printedTextIssue(imports[slot.designId], slot.overrides)
+      return issue ? `Banderín ${index + 1}: ${issue}` : undefined
+    })).then((issues) => {
+      if (!cancelled) setTextCheck({ slots, imports, issue: issues.find(Boolean) ?? '' })
+    }).catch((error: unknown) => {
+      if (!cancelled) setTextCheck({ slots, imports, issue: error instanceof Error ? error.message : 'No se pudieron comprobar las frases.' })
+    })
+    return () => { cancelled = true }
+  }, [imports, slots])
 
   useEffect(() => {
     if (p) void navigate({ to: '/', search: { p }, replace: true, resetScroll: false })
@@ -74,7 +90,10 @@ export default function App() {
   }, [])
 
   const total = countConfigured(slots)
-  const complete = isGarlandComplete(slots)
+  const unavailable = slots.some((slot) => slot && !availableChristmasDesigns.some((design) => design.id === slot.designId))
+  const complete = isGarlandComplete(slots) && !unavailable
+  const textCheckPending = !imports || textCheck.slots !== slots || textCheck.imports !== imports
+  const textIssue = textCheckPending ? '' : textCheck.issue
   const remaining = MAX_LAYERED_BANDERINES - total
   const editingItem = editingIndex === undefined ? undefined : slots[editingIndex] ?? undefined
   const editingDesign = christmasDesigns.find(({ id }) => id === editingItem?.designId)
@@ -92,6 +111,10 @@ export default function App() {
 
   const handleWhatsApp = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (!complete || textCheckPending || textIssue) {
+      setOrderError(textIssue || 'Espera a que se compruebe la guirnalda.')
+      return
+    }
     if (!orderNumber.trim()) {
       setOrderError('Ingresa tu número de pedido.')
       return
@@ -162,10 +185,10 @@ export default function App() {
             <span style={{ width: `${total * 10}%` }} />
           </div>
           <p className="progress-copy">
-            {complete ? '¡Tu guirnalda está completa!' : `Completa los ${remaining} banderines restantes para continuar.`}
+            {unavailable ? 'Hay diseños anteriores que no están disponibles en esta prueba.' : textIssue || (complete ? '¡Tu guirnalda está completa!' : `Completa los ${remaining} banderines restantes para continuar.`)}
           </p>
         </div>
-        <Button ref={orderTarget} appearance="primary" size="large" className="continue-button" onClick={() => setOrderDialogOpen(true)} disabled={!complete}>
+        <Button ref={orderTarget} appearance="primary" size="large" className="continue-button" onClick={() => setOrderDialogOpen(true)} disabled={!complete || textCheckPending || !!textIssue}>
           Continuar <span aria-hidden="true">↗</span>
         </Button>
       </section>
@@ -174,7 +197,7 @@ export default function App() {
         HECHO A MANO, HECHO PARA CELEBRAR <span>✳</span>
       </footer>
 
-      {imports && editingIndex !== undefined && editingItem && (
+      {imports && editingIndex !== undefined && editingItem && imports[editingItem.designId] && (
         <div className="garland-editor-overlay" role="dialog" aria-modal="true" aria-label={`Editar banderín ${editingIndex + 1}`}>
           <LayerEditor
             imports={imports}
@@ -202,6 +225,18 @@ export default function App() {
               </header>
             }
           />
+        </div>
+      )}
+      {imports && editingIndex !== undefined && editingItem && !imports[editingItem.designId] && (
+        <div className="garland-editor-overlay" role="dialog" aria-modal="true" aria-label="Diseño no disponible">
+          <div className="sphere-editor-header">
+            <Button appearance="subtle" onClick={closeEditor}>← Guirnalda</Button>
+            <div>
+              <h1>Diseño no disponible</h1>
+              <p>El diseño {editingDesign?.name ?? editingItem.designId} se conservó en tu borrador, pero no está disponible en esta prueba.</p>
+              <Button onClick={() => setDesign(editingIndex, availableChristmasDesigns[0].id)}>Reemplazar por Marco huesito foto</Button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -249,7 +284,7 @@ export default function App() {
               </DialogContent>
               <DialogActions>
                 <Button appearance="secondary" onClick={() => setOrderDialogOpen(false)}>Cancelar</Button>
-                <Button appearance="primary" type="submit">Abrir WhatsApp</Button>
+                <Button appearance="primary" type="submit" disabled={!complete || textCheckPending || !!textIssue}>Abrir WhatsApp</Button>
               </DialogActions>
             </DialogBody>
           </form>

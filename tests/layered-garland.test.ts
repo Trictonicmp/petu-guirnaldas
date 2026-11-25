@@ -24,3 +24,21 @@ test('el mensaje de WhatsApp lista diseño, texto y foto', () => {
     'Pedido: #123\nHola, diseñé esta guirnalda:\n\n1. Pino, texto: Sofía\n3. Esfera, con foto',
   )
 })
+
+test('el mensaje conserva las opciones y el tamaño de una frase impresa', () => {
+  const slots = createEmptySlots()
+  slots[0] = {
+    id: 'frase', designId: 'liston-frase', overrides: {
+      'pattern-patron-mascota': { kind: 'pattern', optionId: 'verde-heno' },
+      'color-marco-figura': { kind: 'color', optionId: 'rojo-navidad' },
+      'color-estrella': { kind: 'color', optionId: 'dorado' },
+      'text-area-texto-impresion': { kind: 'text', text: 'Hola\nmundo', fontId: 'guirnaldas', colorId: 'negro', sizePt: 12 },
+    },
+  }
+  const message = buildLayeredWhatsAppMessage('123', slots)
+  expect(message).toContain('texto: Hola\nmundo')
+  expect(message).toContain('Color del patrón: verde-heno')
+  expect(message).toContain('Color del marco: rojo-navidad')
+  expect(message).toContain('Color de la estrella: dorado')
+  expect(message).toContain('fuente: guirnaldas, color del texto: negro, tamaño: 12 pt')
+})

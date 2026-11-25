@@ -1,9 +1,12 @@
 import { CHRISTMAS_PINE_SVG, CHRISTMAS_PINE_TEMPLATE_ID, importChristmasPine } from './christmasPine'
 import { CHRISTMAS_SPHERE_SVG, CHRISTMAS_SPHERE_TEMPLATE_ID, importChristmasSphere } from './christmasSphere'
+import { CHRISTMAS_BONE_SVG, CHRISTMAS_BONE_TEMPLATE_ID, importChristmasBone } from './christmasBone'
+import { designFromManifest, parseDesignManifest } from './designManifest'
+import generatedCatalog from './generated-designs.json'
 import type { CorelImport } from './corel'
 import type { Overrides } from '../template/types'
 
-export type ColorControl = { layerId: string; label: string; defaultOptionId: string }
+export type ColorControl = { layerId: string; label: string; defaultOptionId: string; kind?: 'color' | 'pattern' }
 
 export type DesignEntry = {
   id: string
@@ -14,9 +17,25 @@ export type DesignEntry = {
   unitsPerMm: number
   /** Controles de color en el orden en que se muestran; la paleta sale de la capa. */
   colorControls: ColorControl[]
+  textDefaults?: { layerId: string; fontId: string; colorId: string; text?: string; sizePt?: number }
 }
 
+const generatedDesigns = generatedCatalog.map((entry) => designFromManifest(parseDesignManifest(entry)))
+
 export const christmasDesigns: DesignEntry[] = [
+  {
+    id: CHRISTMAS_BONE_TEMPLATE_ID,
+    name: 'Marco huesito foto',
+    svgUrl: CHRISTMAS_BONE_SVG,
+    importSvg: importChristmasBone,
+    unitsPerMm: 1054.05 / 99.6088,
+    colorControls: [
+      { layerId: 'pattern-fondo', label: 'Color del patrón', kind: 'pattern', defaultOptionId: 'rojo-navidad' },
+      { layerId: 'color-marco', label: 'Color del marco', defaultOptionId: 'dorado' },
+      { layerId: 'color-hueso', label: 'Acabado del hueso', defaultOptionId: 'blanco-natural' },
+    ],
+    textDefaults: { layerId: 'text-nombre', fontId: 'guirnaldas', colorId: 'rojo-navidad' },
+  },
   {
     id: CHRISTMAS_SPHERE_TEMPLATE_ID,
     name: 'Esfera',
@@ -39,8 +58,17 @@ export const christmasDesigns: DesignEntry[] = [
       { layerId: 'color-estrella', label: 'Color de la estrella', defaultOptionId: 'dorado' },
     ],
   },
+  ...generatedDesigns,
 ]
 
+// Los SVG anteriores fueron retirados temporalmente; se conservan sus nombres para borradores existentes.
+export const availableChristmasDesigns = [christmasDesigns[0], ...generatedDesigns]
+
 export function defaultOverrides(design: DesignEntry): Overrides {
-  return Object.fromEntries(design.colorControls.map(({ layerId, defaultOptionId }) => [layerId, { kind: 'color', optionId: defaultOptionId }]))
+  const overrides: Overrides = Object.fromEntries(design.colorControls.map(({ layerId, defaultOptionId, kind }) => [layerId, { kind: kind ?? 'color', optionId: defaultOptionId }]))
+  if (design.textDefaults) {
+    const { layerId, fontId, colorId, text = '', sizePt } = design.textDefaults
+    overrides[layerId] = { kind: 'text', text, fontId, colorId, ...(sizePt === undefined ? {} : { sizePt }) }
+  }
+  return overrides
 }

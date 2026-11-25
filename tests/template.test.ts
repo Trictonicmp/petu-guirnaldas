@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { validateTemplate } from '../src/domain/template/manifest'
-import { validateOverrides } from '../src/domain/template/overrides'
+import { needsOptionalCustomization, validateOverrides } from '../src/domain/template/overrides'
 import type { Overrides, Palettes, Template } from '../src/domain/template/types'
 
 const palettes: Palettes = {
@@ -28,6 +28,30 @@ const template = (): Template => ({
 const photo = { kind: 'photo' as const, url: 'https://example.com/a.jpg', transform: { x: 0, y: 0, scale: 1, rotation: 0 } }
 
 const codes = (issues: { code: string }[]) => issues.map((issue) => issue.code)
+
+describe('optional customization reminders', () => {
+  const textLayer = template().layers.find((layer) => layer.kind === 'text')
+  const photoLayer = template().layers.find((layer) => layer.kind === 'photo')
+
+  test('only reminds for layers present in the design', () => {
+    expect(needsOptionalCustomization(undefined, {})).toBe(false)
+    expect(needsOptionalCustomization(textLayer, {})).toBe(true)
+    expect(needsOptionalCustomization(photoLayer, {})).toBe(true)
+  })
+
+  test('reminds for empty text, including whitespace, and clears for actual text', () => {
+    const text = { kind: 'text' as const, text: '', fontId: 'lobster', colorId: 'blanco' }
+    expect(needsOptionalCustomization(textLayer, { 'text-nombre': text })).toBe(true)
+    expect(needsOptionalCustomization(textLayer, { 'text-nombre': { ...text, text: '   ' } })).toBe(true)
+    expect(needsOptionalCustomization(textLayer, { 'text-nombre': { ...text, text: 'Ana' } })).toBe(false)
+  })
+
+  test('clears for a photo and returns when it is removed', () => {
+    expect(needsOptionalCustomization(photoLayer, { 'photo-principal': photo })).toBe(false)
+    expect(needsOptionalCustomization(photoLayer, { 'photo-principal': { ...photo, url: '' } })).toBe(true)
+    expect(needsOptionalCustomization(photoLayer, {})).toBe(true)
+  })
+})
 
 describe('validateTemplate', () => {
   test('accepts a valid template', () => {

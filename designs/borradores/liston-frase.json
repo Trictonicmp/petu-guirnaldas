@@ -1,0 +1,55 @@
+{
+  "id": "liston-frase",
+  "nombre": "Listón frase",
+  "svg": "liston-frase.svg",
+  "version": 1,
+  "ancho_mm": 89.0048,
+  "viewbox_ancho": 2101.3,
+  "capas": [
+    {
+      "origen": "patron-mascota",
+      "tipo": "patron",
+      "etiqueta": "Color del patrón",
+      "paleta": "mascota-mini",
+      "predeterminado": "verde-heno"
+    },
+    {
+      "origen": "base-marco-texto",
+      "tipo": "fijo"
+    },
+    {
+      "origen": "area-texto-impresion",
+      "tipo": "texto",
+      "modo": "frase",
+      "maximo_caracteres": 2000,
+      "maximo_palabras": 30,
+      "tamanos_pt": [8, 10, 12, 14, 16],
+      "tamano_predeterminado": 16,
+      "texto_predeterminado": "Olvidate de los Elfos\nmi perrito es\nel ayudante mas\ntierno que tiene\nSanta Claus",
+      "fuentes": ["guirnaldas"],
+      "fuente_predeterminada": "guirnaldas",
+      "paleta_color": "texto-frase",
+      "color_predeterminado": "negro"
+    },
+    {
+      "origen": "marco-figura",
+      "tipo": "color",
+      "etiqueta": "Color del marco",
+      "paleta": "estrella-instantanea",
+      "opciones": ["rojo-navidad", "verde-pino", "plateado", "dorado", "rojo-metalico", "verde-metalico"],
+      "predeterminado": "rojo-navidad"
+    },
+    {
+      "origen": "estrella",
+      "tipo": "color",
+      "etiqueta": "Color de la estrella",
+      "paleta": "estrella-instantanea",
+      "opciones": ["rojo-navidad", "verde-pino", "plateado", "dorado", "rojo-metalico", "verde-metalico"],
+      "predeterminado": "rojo-navidad"
+    },
+    {
+      "origen": "ojillo",
+      "tipo": "fijo"
+    }
+  ]
+}

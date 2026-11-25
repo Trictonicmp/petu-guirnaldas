@@ -44,13 +44,26 @@ export function validateTemplate(template: Template, palettes: Palettes): Valida
 
     if (layer.kind === 'color' || layer.kind === 'pattern') {
       if (!palettes[layer.paletteId]) add(path, 'unknown-palette', `Unknown palette "${layer.paletteId}"`)
+      else if (layer.optionIds && (!layer.optionIds.length || layer.optionIds.some((id) => !palettes[layer.paletteId].includes(id)))) add(path, 'invalid-options', `Invalid options for palette "${layer.paletteId}"`)
     }
     if (layer.kind === 'text') {
       if (!isValidRect(layer.area)) add(path, 'invalid-area', 'Text layer needs a valid area')
       if (!Number.isInteger(layer.maxLength) || layer.maxLength < 1) add(path, 'invalid-max-length', 'maxLength must be an integer >= 1')
       if (!layer.fontIds?.length) add(path, 'no-fonts', 'Text layer needs at least one font')
+      if (layer.rotation !== undefined && ((layer.rotation !== -90 && layer.rotation !== 90) || layer.fitMode !== 'glyph-bounds' || !!layer.printed)) {
+        add(path, 'invalid-text-rotation', 'Text rotation requires glyph-bounds and must be -90 or 90 degrees')
+      }
+      if (layer.guideRotation !== undefined && (!isFiniteNumber(layer.guideRotation) || layer.rotation !== undefined || layer.fitMode !== 'glyph-bounds' || !!layer.printed)) {
+        add(path, 'invalid-text-rotation', 'Guide rotation requires glyph-bounds without another rotation')
+      }
+      if (layer.printed && (!Number.isInteger(layer.printed.maxWords) || layer.printed.maxWords < 1 ||
+          !layer.printed.sizesPt.length || layer.printed.sizesPt.some((size) => !isFiniteNumber(size) || size <= 0) ||
+          !layer.printed.sizesPt.includes(layer.printed.defaultSizePt) || !isFiniteNumber(template.unitsPerMm) || template.unitsPerMm <= 0)) {
+        add(path, 'invalid-printed-text', 'Printed text needs valid word limit, sizes and physical scale')
+      }
       if (layer.minFontSize !== undefined && !(layer.minFontSize > 0 && layer.minFontSize <= layer.area.height)) add(path, 'invalid-min-font-size', 'minFontSize must be > 0 and not exceed the area height')
       if (!palettes[layer.colorPaletteId]) add(path, 'unknown-palette', `Unknown palette "${layer.colorPaletteId}"`)
+      else if (layer.colorOptionIds && (!layer.colorOptionIds.length || layer.colorOptionIds.some((id) => !palettes[layer.colorPaletteId].includes(id)))) add(path, 'invalid-options', `Invalid options for palette "${layer.colorPaletteId}"`)
     }
     if (layer.kind === 'photo') {
       if (!isValidRect(layer.area)) add(path, 'invalid-area', 'Photo layer needs a valid area')

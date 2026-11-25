@@ -3,119 +3,143 @@ flowchart LR
 subgraph 0["src"]
 subgraph 1["app"]
 2["GarlandPage.tsx"]
-14["router.tsx"]
+1G["router.tsx"]
 end
 subgraph 3["components"]
 subgraph 4["editor"]
 5["LayerEditor.tsx"]
 end
-subgraph L["garland"]
-M["GarlandCarousel.tsx"]
-P["BanderinPreviewImage.tsx"]
-Q["GarlandOverview.tsx"]
+subgraph X["garland"]
+Y["GarlandCarousel.tsx"]
+11["BanderinPreviewImage.tsx"]
+12["GarlandOverview.tsx"]
 end
-subgraph R["help"]
-S["HelpDialog.tsx"]
+subgraph 13["help"]
+14["HelpDialog.tsx"]
 end
-subgraph V["onboarding"]
-W["OnboardingProvider.tsx"]
+subgraph 17["onboarding"]
+18["OnboardingProvider.tsx"]
 end
 end
 subgraph 6["domain"]
 subgraph 7["content"]
 8["designs.ts"]
-9["christmasPine.ts"]
-A["corel.ts"]
-B["christmasSphere.ts"]
+9["generated-designs.json"]
+A["christmasBone.ts"]
+B["corel.ts"]
+C["christmasPine.ts"]
+D["christmasSphere.ts"]
+E["designManifest.ts"]
 end
-subgraph C["render"]
-D["compose.ts"]
-E["fills.ts"]
-F["photoFrame.ts"]
-G["palettes.ts"]
+subgraph F["render"]
+G["compose.ts"]
+H["fills.ts"]
+I["photoFrame.ts"]
+J["textLayout.ts"]
+K["palettes.ts"]
 end
-subgraph N["garland"]
-O["layered.ts"]
+subgraph Q["template"]
+R["overrides.ts"]
+S["manifest.ts"]
+1H["hash.ts"]
+1I["types.ts"]
 end
-subgraph T["help"]
-U["helpTopics.ts"]
+subgraph Z["garland"]
+10["layered.ts"]
 end
-subgraph 15["template"]
-16["hash.ts"]
-17["manifest.ts"]
-18["overrides.ts"]
-19["types.ts"]
+subgraph 15["help"]
+16["helpTopics.ts"]
 end
 end
-subgraph H["services"]
-I["banderinPreview.ts"]
-J["fontEmbed.ts"]
-K["photoImport.ts"]
-Z["garlandMessage.ts"]
-10["whatsapp.ts"]
-1C["orderRepository.ts"]
-1D["previewCache.ts"]
-1E["previewService.ts"]
-1F["rasterize.ts"]
+subgraph L["public"]
+subgraph M["assets"]
+subgraph N["patterns"]
+O["patron-mascota-mini.svg"]
+P["patron-rayas.svg"]
 end
-subgraph X["store"]
-Y["onboardingStore.ts"]
-13["layeredGarlandStore.ts"]
 end
-subgraph 11["config"]
-12["whatsapp.ts"]
 end
-1A["main.tsx"]
-1B["styles.css"]
+subgraph T["services"]
+U["banderinPreview.ts"]
+V["fontEmbed.ts"]
+W["photoImport.ts"]
+1B["garlandMessage.ts"]
+1C["whatsapp.ts"]
+1L["orderRepository.ts"]
+1M["previewCache.ts"]
+1N["previewService.ts"]
+1O["rasterize.ts"]
+end
+subgraph 19["store"]
+1A["onboardingStore.ts"]
+1F["layeredGarlandStore.ts"]
+end
+subgraph 1D["config"]
+1E["whatsapp.ts"]
+end
+1J["main.tsx"]
+1K["styles.css"]
 end
 2-->5
-2-->M
-2-->Q
-2-->S
-2-->W
-2-->8
-2-->O
-2-->I
-2-->Z
-2-->10
-2-->13
 2-->Y
+2-->12
+2-->14
+2-->18
+2-->8
+2-->10
+2-->U
+2-->1B
+2-->1C
+2-->1F
+2-->1A
 5-->8
-5-->D
 5-->G
-5-->F
-5-->I
 5-->K
+5-->I
+5-->J
+5-->R
+5-->U
+5-->W
+8-->A
+8-->C
+8-->D
+8-->E
 8-->9
-8-->B
-9-->A
-B-->A
-D-->E
-D-->F
-I-->8
-I-->D
-I-->G
-I-->J
-M-->8
-M-->O
-M-->P
-P-->I
-Q-->O
-Q-->P
-S-->U
-W-->U
-W-->Y
-Z-->8
-10-->12
-13-->8
-13-->O
-14-->2
-18-->D
-18-->17
-1A-->14
-1A-->W
-1A-->1B
-1E-->D
-1E-->16
-1E-->1D
-1E-->1F
+A-->B
+C-->B
+D-->B
+E-->B
+G-->H
+G-->I
+G-->J
+K-->O
+K-->P
+R-->G
+R-->J
+R-->S
+U-->8
+U-->G
+U-->K
+U-->J
+U-->V
+Y-->8
+Y-->10
+Y-->11
+11-->U
+12-->10
+12-->11
+14-->16
+18-->16
+18-->1A
+1B-->8
+1C-->1E
+1F-->8
+1F-->10
+1G-->2
+1J-->1G
+1J-->18
+1J-->1K
+1N-->G
+1N-->1H
+1N-->1M
+1N-->1O

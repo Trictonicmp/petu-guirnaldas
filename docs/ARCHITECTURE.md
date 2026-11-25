@@ -35,7 +35,7 @@ flowchart LR
 | `garland/GarlandCarousel` | Carrusel de posiciones con miniaturas cacheadas; seleccionar/duplicar; props `slots, imports, onSelectPosition, onDuplicatePosition, scrollRequest` | designs, layered, BanderinPreviewImage |
 | `garland/GarlandOverview` | Vista completa de la guirnalda; props `slots, imports, onSelectPosition` | layered, BanderinPreviewImage |
 | `garland/BanderinPreviewImage` | Imagen de un banderín desde `getBanderinPreviewUrl`; conserva la anterior mientras genera la nueva | banderinPreview |
-| `editor/LayerEditor` | Editor por capas controlado (`imports, designId, overrides, header, onDesignChange, onOverridesChange`): vista SVG con tiradores de foto, tabs Fluent Diseño/Colores/Texto/Foto según las capas del diseño, overflow en menú y panel inferior que sube con el teclado (`visualViewport`) | designs, compose, photoFrame, palettes, banderinPreview, photoImport |
+| `editor/LayerEditor` | Editor por capas controlado (`imports, designId, overrides, header, onDesignChange, onOverridesChange`): vista SVG con tiradores de foto, tabs Fluent Diseño/Colores/Texto/Foto según las capas del diseño, controles de color o patrón y colores de texto según la paleta de la capa, miniaturas de patrones mixtos y acabados, recordatorios opcionales y panel que sube con el teclado | designs, compose, photoFrame, palettes, template/overrides, banderinPreview, photoImport |
 | `help/HelpDialog` | Help dialog; `open, onClose, onReplayTutorial` | helpTopics |
 | `onboarding/OnboardingProvider` | Tutorial context. Exports `OnboardingStep`, `OnboardingProvider`, `useOnboarding`, `useOnboardingTarget(step)` | helpTopics, onboardingStore |
 
@@ -50,26 +50,46 @@ flowchart LR
 |---|---|
 | `garland/layered.ts` | `LayeredItem` (`id, designId, overrides`), `LayeredSlot`, `MAX_LAYERED_BANDERINES`, `createEmptySlots`, `countConfigured`, `isGarlandComplete`, `withoutPhotos` |
 | `help/helpTopics.ts` | `helpTopics`, `otherDesignHint` |
-| `template/types.ts` | (refactor en curso) `Template`, `Layer` (kinds: fixed, mask, color, pattern, text, photo), `Overrides`, `Palettes`, `ValidationIssue` |
+| `template/types.ts` | `Template`, `Layer` (opciones permitidas; texto con `fitMode: glyph-bounds` o `printed` para frases horizontales, y guía inclinada opcional), `Overrides`, `Palettes`, `ValidationIssue` |
 | `template/manifest.ts` | `validateTemplate(template, palettes)`, `isEditableLayer`, `getLayerIdKind` (convención de ids `<kind>-<nombre>`) |
-| `template/overrides.ts` | `validateOverrides(template, overrides, palettes)` (incluye `text-too-small` según `minFontSize`), `isValidPhotoTransform`, límites de escala de foto |
+| `template/overrides.ts` | `validateOverrides(template, overrides, palettes)` (incluye `text-too-small` según `minFontSize`), `needsOptionalCustomization` para recordatorios informativos, `isValidPhotoTransform`, límites de escala de foto |
 | `template/hash.ts` | `hashConfiguration(templateId, version, overrides)` → clave de caché estable (orden de claves irrelevante) |
-| `render/fills.ts` | `FillDef` (sólido/gradiente), `PatternDef`, `RenderContext` (swatches, patterns, fonts), `gradientMarkup`, `escapeXml`, `toPalettes(context)` |
+| `render/fills.ts` | `FillDef` (sólido/gradiente), `PatternDef` (opcionalmente acabado liso), `RenderContext` (paletas, fuentes y medición opcional de glifos en em), `gradientMarkup`, `escapeXml`, `toPalettes(context)` |
 | `services/fontEmbed.ts` | `embedFonts(svg, fonts)`: incrusta las fuentes usadas como `@font-face` base64 en el SVG, porque un SVG cargado como `<img>` no ve las fuentes de la página. |
 | `services/photoImport.ts` | `prepareEditPhoto(file)`: respeta EXIF, reduce a ~1600 px solo si hace falta (si no, conserva el archivo sin recomprimir) y devuelve aspecto y ancho original. |
 | `render/photoFrame.ts` | `photoCoverSize(area, aspect)`: tamaño de la foto a escala 1 que cubre el área sin deformarla; `photoEffectiveDpi`: sugerencia de calidad. Lo usan compose y el editor. |
-| `render/compose.ts` | `composeSvg(template, assets, overrides, context, scope)` → string SVG (capas por `z`, color/patrón, texto, foto con máscara, sombras por `elevation`, ids con prefijo `scope`); `fitTextSize`; `LayerAssets` (markup por capa, sin fill en capas editables) |
-| `render/palettes.ts` | `defaultRenderContext` con paletas `metalicos` (dorado, plateado, rosa, rojo-metalico), `papeles`, `tipografia`, patrones `telas` (cuadros, tela-mascota) y `fonts` (Google Fonts + `guirnaldas`). **Datos provisionales** hasta tener los definitivos |
-| `content/corel.ts` | Importa el SVG de Corel y traduce sus grupos/capas a assets y capas del compositor; `areaFromSource`/`optional` toman el área de texto/foto del rectángulo de un grupo guía (`pathsBounds`) y omiten la capa si el grupo no existe |
+| `render/textLayout.ts` | `countWords`, `layoutPrintedText` y `layoutPrintedLayer`: distribuyen líneas usando métricas inyectadas, tamaño físico y área de impresión; calculan si cabe la frase. |
+| `render/compose.ts` | `composeSvg(template, assets, overrides, context, scope)` → SVG; compone frases recortadas al área y nombres con `glyph-bounds` usando métricas reales inyectadas. Los demás textos conservan `fitTextSize` |
+| `render/palettes.ts` | `coloresCatalogo` y `defaultRenderContext` con paletas y patrones; el patrón mascota de Botita y los patrones mascota/rayas de Pececito usan siete colores, y mascota-mini y rayas conservan su tamaño físico entre plantillas. Incluye paletas limitadas para felpa/texto de Botita, base/texto de Gatito, base de Huellita nombre y relleno de Estrella inicial. Metálicos y representación de glitter son aproximaciones provisionales |
+| `content/corel.ts` | Importa grupos de Corel a capas y assets; admite grupos anidados sin atributos visuales, rutas con trazos sólidos compatibles, rectángulos, polígonos, círculos e imágenes incrustadas en capas fijas. Para nombres admite una guía rectangular con matriz de rotación y escala sin sesgo; rechaza estructuras no compatibles |
 | `content/christmasSphere.ts` | Define las capas y el área de foto de la prueba de esfera navideña; la capa de texto es opcional y su área sale del grupo `texto` del SVG |
 | `content/christmasPine.ts` | Spec del diseño del pino (`pino-navidad-texto.svg`): capas, `ignoreSources` para grupos de referencia, área de texto desde el `<rect>` guía, `minFontSize` y `fontIds` (provisionales) |
-| `content/designs.ts` | Registro de diseños navideños (`christmasDesigns`): SVG, importador, `unitsPerMm` y controles de color por diseño; `defaultOverrides` |
+| `content/christmasBone.ts` | Spec de Marco huesito foto: patrón de fondo, foto rectangular, marco, hueso, nombre ajustado por límites de glifos y ojillo incrustado |
+| `content/designManifest.ts` | Valida fichas y las convierte en especificaciones Corel y controles del editor; genera máscaras vectoriales a partir del grupo guía de la foto; limita el editor actual a un texto y una foto por diseño |
+| `content/generated-designs.json` | Catálogo de fichas registradas por la CLI, importado estáticamente en el frontend |
+| `content/designs.ts` | Registro de diseños navideños y `availableChristmasDesigns`: marco huesito y fichas registradas; `defaultOverrides` inicializa opciones por diseño. Esfera y Pino se conservan en el registro, pero no están disponibles sin sus SVG |
+
+### Ingesta de diseños
+
+`scripts/designs.ts` opera sobre SVG en `src/public/assets/christmas/`:
+
+- `bun run disenos:analizar` crea una ficha por SVG en `designs/borradores/`; también admite un nombre de archivo para analizar solo uno. Nunca sobrescribe una ficha existente.
+- Completar `tipo` para cada grupo: `fijo`, `foto`, `color`, `patron` o `texto`. `foto` requiere `mascara: "rectangular"` o `"vectorial"`; la máscara vectorial usa las formas del mismo grupo guía de la foto. Color/patrón requieren `etiqueta`, `paleta` y `predeterminado`, y pueden restringirla con `opciones`. Texto requiere `maximo_caracteres`, `fuentes`, `fuente_predeterminada`, `paleta_color` y `color_predeterminado`, y opcionalmente `colores_permitidos`. El orden de `capas` determina el orden visual.
+- Los IDs internos de las capas se generan sin acentos: por ejemplo, `moño` produce `color-mono`.
+- Para nombres, `angulo: -90` los orienta de abajo hacia arriba y `angulo: 90` de arriba hacia abajo. El ajuste utiliza las dimensiones intercambiadas del área; omitirlo conserva el texto horizontal.
+- Una guía de nombre formada por un único rectángulo con matriz de rotación y escala sin sesgo conserva su orientación automáticamente; `invertir_guia: true` invierte 180° el sentido del texto. No debe combinarse con `angulo` ni usarse para frases o fotos.
+- Para frases horizontales, texto admite `modo: "frase"`, `maximo_palabras`, `tamanos_pt`, `tamano_predeterminado` y `texto_predeterminado` opcional. Se respetan saltos de línea, se comprueba el encaje con la fuente real y se bloquea el envío si la frase no cabe o supera el límite. [Listón frase](../designs/borradores/liston-frase.json) es un ejemplo.
+- `bun run disenos:opciones` lista las paletas, sus opciones y las fuentes disponibles. La ficha de [Instantánea con nombre](../designs/borradores/instantanea-con-nombre.json) es un ejemplo completo.
+- `bun run disenos:validar designs\borradores\archivo.json` comprueba la ficha, los grupos, las dimensiones, el importador, las paletas, los valores predeterminados y las fuentes.
+- `bun run disenos:registrar designs\borradores\archivo.json` valida y añade el diseño al catálogo; rechaza un ID ya existente con datos distintos. Para modificar deliberadamente un diseño del catálogo generado, usar `bun run disenos:actualizar designs\borradores\archivo.json`. Es solo para pruebas: todavía no se conservan versiones históricas para pedidos.
+
+La CLI no infiere decisiones comerciales. Admite un texto y una foto por diseño; transformaciones, variantes y nuevas paletas/patrones deben implementarse antes de usarlos. Angelina y Emilys Candy no están instaladas. No editar `generated-designs.json` directamente.
 
 ### services/ & config/
 | File | Exports | Deps |
 |---|---|---|
-| `services/banderinPreview.ts` | `editorFonts`, `editorRenderContext`, `loadDesignImports()` (descarga e importa los SVG una sola vez), `renderBanderinSvg`, `getBanderinPreviewUrl(designId, imported, overrides)` (URL cacheada por diseño+overrides) | designs, compose, palettes, fontEmbed |
-| `services/garlandMessage.ts` | `describeLayeredItem`, `buildLayeredWhatsAppMessage(orderNumber, slots)` (diseño, texto y foto por posición) | designs, layered |
+| `services/banderinPreview.ts` | `editorFonts`, `editorRenderContext`, `loadDesignImports()`, `renderBanderinSvg` (carga fuentes, mide glifos con Canvas e incrusta fuentes), `printedTextIssue` (comprueba encaje), `getBanderinPreviewUrl` | designs, compose, textLayout, palettes, fontEmbed |
+| `services/garlandMessage.ts` | `describeLayeredItem`, `buildLayeredWhatsAppMessage(orderNumber, slots)` (diseño, texto y foto por posición; opciones, fuente y tamaño para frases impresas) | designs, layered |
 | `services/whatsapp.ts` | `getWhatsAppUrl(message, phone?)` | config/whatsapp |
 | `config/whatsapp.ts` | `whatsappConfig` | — |
 | `services/previewCache.ts` | `createPreviewCache({maxEntries,onEvict})`: LRU en memoria con dedupe de peticiones en curso | — |
@@ -92,4 +112,4 @@ flowchart LR
 `tests/template.test.ts`: validación de manifest y overrides. `tests/template-legacy.test.ts`: hash y migración legacy. `tests/compose.test.ts`: compositor SVG. `tests/palettes.test.ts`: paletas por defecto. `tests/preview.test.ts`: caché, inlining de fotos y servicio de previews (con dobles, sin DOM). `tests/orderRepository.test.ts`: repositorio de pedidos (memoria y Supabase con doble).
 
 ## Related docs
-[migration-audit.md](./migration-audit.md), [svg-audit.md](./svg-audit.md)
+[catalogo-colores.md](./catalogo-colores.md), [migration-audit.md](./migration-audit.md), [svg-audit.md](./svg-audit.md)

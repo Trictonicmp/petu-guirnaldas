@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { christmasDesigns, defaultOverrides } from '../domain/content/designs'
+import { availableChristmasDesigns, defaultOverrides } from '../domain/content/designs'
 import { createEmptySlots, MAX_LAYERED_BANDERINES, withoutPhotos, type LayeredItem, type LayeredSlot } from '../domain/garland/layered'
 import type { Overrides } from '../domain/template/types'
 
@@ -20,7 +20,8 @@ type LayeredGarlandState = {
 }
 
 const newItem = (designId: string): LayeredItem => {
-  const design = christmasDesigns.find(({ id }) => id === designId) ?? christmasDesigns[0]
+  const design = availableChristmasDesigns.find(({ id }) => id === designId)
+  if (!design) throw new Error(`Diseño no disponible: ${designId}`)
   return { id: crypto.randomUUID(), designId: design.id, overrides: defaultOverrides(design) }
 }
 
@@ -32,7 +33,7 @@ export const useLayeredGarlandStore = create<LayeredGarlandState>()(persist((set
   orderNumber: '',
   addItem: (index) => {
     if (index < 0 || index >= MAX_LAYERED_BANDERINES || get().slots[index]) return
-    set((state) => ({ slots: replaceAt(state.slots, index, newItem(christmasDesigns[0].id)) }))
+    set((state) => ({ slots: replaceAt(state.slots, index, newItem(availableChristmasDesigns[0].id)) }))
   },
   setDesign: (index, designId) => {
     const current = get().slots[index]
