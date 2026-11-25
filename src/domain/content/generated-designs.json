@@ -42,9 +42,14 @@
         "tipo": "texto",
         "maximo_caracteres": 20,
         "fuentes": [
-          "guirnaldas"
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
         ],
-        "fuente_predeterminada": "guirnaldas",
+        "fuente_predeterminada": "thick",
         "paleta_color": "texto-huesito",
         "color_predeterminado": "rojo-navidad"
       },
@@ -78,9 +83,11 @@
         "tipo": "texto",
         "maximo_caracteres": 2000,
         "fuentes": [
-          "guirnaldas"
+          "emilys-candy",
+          "normal",
+          "jolly-scriptble"
         ],
-        "fuente_predeterminada": "guirnaldas",
+        "fuente_predeterminada": "jolly-scriptble",
         "paleta_color": "texto-frase",
         "color_predeterminado": "negro",
         "modo": "frase",
@@ -261,9 +268,14 @@
         "tipo": "texto",
         "maximo_caracteres": 20,
         "fuentes": [
-          "guirnaldas"
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
         ],
-        "fuente_predeterminada": "guirnaldas",
+        "fuente_predeterminada": "thick",
         "paleta_color": "texto-foquito",
         "color_predeterminado": "blanco",
         "angulo": -90
@@ -301,9 +313,14 @@
         "tipo": "texto",
         "maximo_caracteres": 20,
         "fuentes": [
-          "guirnaldas"
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
         ],
-        "fuente_predeterminada": "guirnaldas",
+        "fuente_predeterminada": "thick",
         "paleta_color": "texto-huesito",
         "colores_permitidos": [
           "dorado",
@@ -346,9 +363,14 @@
         "tipo": "texto",
         "maximo_caracteres": 12,
         "fuentes": [
-          "guirnaldas"
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
         ],
-        "fuente_predeterminada": "guirnaldas",
+        "fuente_predeterminada": "thick",
         "paleta_color": "texto-huesito",
         "color_predeterminado": "dorado"
       },
@@ -389,9 +411,14 @@
         "tipo": "texto",
         "maximo_caracteres": 10,
         "fuentes": [
-          "guirnaldas"
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
         ],
-        "fuente_predeterminada": "guirnaldas",
+        "fuente_predeterminada": "thick",
         "paleta_color": "colores-huellita",
         "color_predeterminado": "dorado"
       },
@@ -431,9 +458,14 @@
         "tipo": "texto",
         "maximo_caracteres": 12,
         "fuentes": [
-          "guirnaldas"
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
         ],
-        "fuente_predeterminada": "guirnaldas",
+        "fuente_predeterminada": "thick",
         "paleta_color": "texto-corazon",
         "color_predeterminado": "blanco",
         "invertir_guia": true
@@ -474,9 +506,14 @@
         "tipo": "texto",
         "maximo_caracteres": 12,
         "fuentes": [
-          "guirnaldas"
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
         ],
-        "fuente_predeterminada": "guirnaldas",
+        "fuente_predeterminada": "thick",
         "paleta_color": "texto-huesito-nombre",
         "color_predeterminado": "rojo-navidad"
       },
@@ -546,9 +583,14 @@
         "tipo": "texto",
         "maximo_caracteres": 12,
         "fuentes": [
-          "guirnaldas"
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
         ],
-        "fuente_predeterminada": "guirnaldas",
+        "fuente_predeterminada": "thick",
         "paleta_color": "texto-pecesito",
         "color_predeterminado": "blanco"
       },
@@ -594,9 +636,14 @@
         "tipo": "texto",
         "maximo_caracteres": 12,
         "fuentes": [
-          "guirnaldas"
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
         ],
-        "fuente_predeterminada": "guirnaldas",
+        "fuente_predeterminada": "thick",
         "paleta_color": "texto-botita",
         "colores_permitidos": [
           "blanco",
@@ -642,9 +689,14 @@
         "tipo": "texto",
         "maximo_caracteres": 20,
         "fuentes": [
-          "guirnaldas"
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
         ],
-        "fuente_predeterminada": "guirnaldas",
+        "fuente_predeterminada": "thick",
         "paleta_color": "marco-huesito",
         "colores_permitidos": [
           "dorado",
@@ -715,9 +767,14 @@
         "tipo": "texto",
         "maximo_caracteres": 12,
         "fuentes": [
-          "guirnaldas"
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
         ],
-        "fuente_predeterminada": "guirnaldas",
+        "fuente_predeterminada": "thick",
         "paleta_color": "texto-gatito",
         "colores_permitidos": [
           "blanco",
@@ -761,9 +818,14 @@
         "tipo": "texto",
         "maximo_caracteres": 10,
         "fuentes": [
-          "guirnaldas"
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
         ],
-        "fuente_predeterminada": "guirnaldas",
+        "fuente_predeterminada": "thick",
         "paleta_color": "colores-huellita",
         "color_predeterminado": "dorado"
       },
@@ -813,9 +875,14 @@
         "tipo": "texto",
         "maximo_caracteres": 1,
         "fuentes": [
-          "guirnaldas"
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
         ],
-        "fuente_predeterminada": "guirnaldas",
+        "fuente_predeterminada": "thick",
         "paleta_color": "texto-huesito",
         "color_predeterminado": "dorado"
       },

@@ -116,11 +116,15 @@ const solidPattern = (fill: FillDef): PatternDef => ({
 
 // Familias de Google Fonts (OFL). Los glifos del español se verifican en el spike 0.4.
 export const fonts: Record<string, string> = {
-  guirnaldas: 'Guirnaldas',
-  lobster: 'Lobster',
-  pacifico: 'Pacifico',
-  fredoka: 'Fredoka',
-  'dancing-script': 'Dancing Script',
+  'writing-christmas': 'Writing Christmas',
+  thick: 'Thick',
+  mama: 'Mama',
+  'holiday-seasons': 'Holiday Seasons',
+  christmas: 'Christmas',
+  andryan: 'Andryan',
+  'emilys-candy': 'Emilys Candy',
+  normal: 'Normal',
+  'jolly-scriptble': 'Jolly Scriptble',
 }
 
 export const defaultRenderContext: RenderContext = {

@@ -7,8 +7,15 @@ import type { Overrides } from '../domain/template/types'
 import { embedFonts, type EmbeddedFont } from './fontEmbed'
 
 export const editorFonts = [
-  { id: 'guirnaldas', label: 'Guirnaldas', family: 'Guirnaldas Font', url: '/assets/fonts/Guirnaldas-font.ttf' },
-  { id: 'badger', label: 'Badger Script', family: 'Badger Script', url: '/assets/fonts/badger-script.ttf' },
+  { id: 'writing-christmas', label: 'Writing Christmas', family: 'Writing Christmas', url: '/assets/fonts/Writing%20Christmas.otf' },
+  { id: 'thick', label: 'Thick', family: 'Thick', url: '/assets/fonts/Thick.otf' },
+  { id: 'mama', label: 'Mama', family: 'Mama', url: '/assets/fonts/Mama.otf' },
+  { id: 'holiday-seasons', label: 'Holiday Seasons', family: 'Holiday Seasons', url: '/assets/fonts/Holiday%20Seasons.otf' },
+  { id: 'christmas', label: 'Christmas', family: 'Christmas', url: '/assets/fonts/Christmas.otf' },
+  { id: 'andryan', label: 'Andryan', family: 'Andryan', url: '/assets/fonts/Andryan.otf' },
+  { id: 'emilys-candy', label: 'Emilys Candy', family: 'Emilys Candy', url: '/assets/fonts/EmilysCandy-Regular.ttf' },
+  { id: 'normal', label: 'Normal', family: 'Normal', url: '/assets/fonts/Normal.otf' },
+  { id: 'jolly-scriptble', label: 'Jolly Scriptble', family: 'Jolly Scriptble', url: '/assets/fonts/Jolly%20Scriptble.otf' },
 ]
 
 export const editorRenderContext = {

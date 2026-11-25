@@ -34,9 +34,14 @@
       "tipo": "texto",
       "maximo_caracteres": 12,
       "fuentes": [
-        "guirnaldas"
+        "writing-christmas",
+        "thick",
+        "mama",
+        "holiday-seasons",
+        "christmas",
+        "andryan"
       ],
-      "fuente_predeterminada": "guirnaldas",
+      "fuente_predeterminada": "thick",
       "paleta_color": "texto-botita",
       "colores_permitidos": [
         "blanco",

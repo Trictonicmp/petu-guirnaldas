@@ -32,8 +32,8 @@
       "origen": "area-inicial",
       "tipo": "texto",
       "maximo_caracteres": 1,
-      "fuentes": ["guirnaldas"],
-      "fuente_predeterminada": "guirnaldas",
+      "fuentes": ["writing-christmas", "thick", "mama", "holiday-seasons", "christmas", "andryan"],
+      "fuente_predeterminada": "thick",
       "paleta_color": "texto-huesito",
       "color_predeterminado": "dorado"
     },

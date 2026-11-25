@@ -26,8 +26,8 @@
       "tamanos_pt": [8, 10, 12, 14, 16],
       "tamano_predeterminado": 16,
       "texto_predeterminado": "Olvidate de los Elfos\nmi perrito es\nel ayudante mas\ntierno que tiene\nSanta Claus",
-      "fuentes": ["guirnaldas"],
-      "fuente_predeterminada": "guirnaldas",
+      "fuentes": ["emilys-candy", "normal", "jolly-scriptble"],
+      "fuente_predeterminada": "jolly-scriptble",
       "paleta_color": "texto-frase",
       "color_predeterminado": "negro"
     },

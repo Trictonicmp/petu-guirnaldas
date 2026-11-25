@@ -42,7 +42,7 @@ flowchart LR
 ### store/ (Zustand)
 | Store | State / actions | Persistence |
 |---|---|---|
-| `layeredGarlandStore.useLayeredGarlandStore` | `slots: LayeredSlot[]` (10), `orderNumber`; `addItem(index)` (primer diseño con colores por defecto), `setDesign`, `setOverrides`, `duplicateItem`, `removeItem`, `resetGarland`, `setOrderNumber` | Zustand `persist`, clave `petu-garland-layers`, versión 1; las fotos (blob:) no se persisten (`withoutPhotos`) |
+| `layeredGarlandStore.useLayeredGarlandStore` | `slots: LayeredSlot[]` (10), `orderNumber`; `addItem(index)` (primer diseño con colores por defecto), `setDesign`, `setOverrides`, `duplicateItem`, `removeItem`, `resetGarland`, `setOrderNumber` | Zustand `persist`, clave `petu-garland-layers`, versión 2; migra las fuentes retiradas a Thick/Jolly Scriptble y no persiste fotos (`withoutPhotos`) |
 | `onboardingStore.useOnboardingStore` | `hasCompleted`, `setHasCompleted` | key `petu-onboarding` |
 
 ### domain/ (pure logic & data)
@@ -83,12 +83,12 @@ flowchart LR
 - `bun run disenos:validar designs\borradores\archivo.json` comprueba la ficha, los grupos, las dimensiones, el importador, las paletas, los valores predeterminados y las fuentes.
 - `bun run disenos:registrar designs\borradores\archivo.json` valida y añade el diseño al catálogo; rechaza un ID ya existente con datos distintos. Para modificar deliberadamente un diseño del catálogo generado, usar `bun run disenos:actualizar designs\borradores\archivo.json`. Es solo para pruebas: todavía no se conservan versiones históricas para pedidos.
 
-La CLI no infiere decisiones comerciales. Admite un texto y una foto por diseño; transformaciones, variantes y nuevas paletas/patrones deben implementarse antes de usarlos. Angelina y Emilys Candy no están instaladas. No editar `generated-designs.json` directamente.
+La CLI no infiere decisiones comerciales. Admite un texto y una foto por diseño; transformaciones, variantes y nuevas paletas/patrones deben implementarse antes de usarlos. Los diseños navideños permiten Writing Christmas, Thick, Mama, Holiday Seasons, Christmas y Andryan; las frases largas permiten Emilys Candy, Normal y Jolly Scriptble. Guirnaldas y Badger Script no se ofrecen en el editor. No editar `generated-designs.json` directamente.
 
 ### services/ & config/
 | File | Exports | Deps |
 |---|---|---|
-| `services/banderinPreview.ts` | `editorFonts`, `editorRenderContext`, `loadDesignImports()`, `renderBanderinSvg` (carga fuentes, mide glifos con Canvas e incrusta fuentes), `printedTextIssue` (comprueba encaje), `getBanderinPreviewUrl` | designs, compose, textLayout, palettes, fontEmbed |
+| `services/banderinPreview.ts` | `editorFonts` (seis fuentes navideñas y tres para frases largas), `editorRenderContext`, `loadDesignImports()`, `renderBanderinSvg` (carga fuentes, mide glifos con Canvas e incrusta fuentes), `printedTextIssue` (comprueba encaje), `getBanderinPreviewUrl` | designs, compose, textLayout, palettes, fontEmbed |
 | `services/garlandMessage.ts` | `describeLayeredItem`, `buildLayeredWhatsAppMessage(orderNumber, slots)` (diseño, texto y foto por posición; opciones, fuente y tamaño para frases impresas) | designs, layered |
 | `services/whatsapp.ts` | `getWhatsAppUrl(message, phone?)` | config/whatsapp |
 | `config/whatsapp.ts` | `whatsappConfig` | — |

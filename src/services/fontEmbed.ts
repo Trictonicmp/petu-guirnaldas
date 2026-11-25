@@ -28,7 +28,10 @@ function loadFontData(url: string) {
 export async function embedFonts(svg: string, fonts: EmbeddedFont[]): Promise<string> {
   const used = fonts.filter(({ family }) => svg.includes(family))
   if (!used.length) return svg
-  const rules = await Promise.all(used.map(async ({ family, url }) =>
-    `@font-face{font-family:'${family}';src:url(data:font/ttf;base64,${await loadFontData(url)}) format('truetype');}`))
+  const rules = await Promise.all(used.map(async ({ family, url }) => {
+    const extension = url.split(/[?#]/, 1)[0].split('.').pop()?.toLowerCase()
+    const format = extension === 'otf' ? { mime: 'font/otf', css: 'opentype' } : { mime: 'font/ttf', css: 'truetype' }
+    return `@font-face{font-family:'${family}';src:url(data:${format.mime};base64,${await loadFontData(url)}) format('${format.css}');}`
+  }))
   return svg.replace(/(<svg\b[^>]*>)/, `$1<defs><style>${rules.join('')}</style></defs>`)
 }

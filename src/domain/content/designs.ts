@@ -34,7 +34,7 @@ export const christmasDesigns: DesignEntry[] = [
       { layerId: 'color-marco', label: 'Color del marco', defaultOptionId: 'dorado' },
       { layerId: 'color-hueso', label: 'Acabado del hueso', defaultOptionId: 'blanco-natural' },
     ],
-    textDefaults: { layerId: 'text-nombre', fontId: 'guirnaldas', colorId: 'rojo-navidad' },
+    textDefaults: { layerId: 'text-nombre', fontId: 'thick', colorId: 'rojo-navidad' },
   },
   {
     id: CHRISTMAS_SPHERE_TEMPLATE_ID,

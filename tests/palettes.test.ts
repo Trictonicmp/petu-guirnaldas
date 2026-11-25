@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { composeSvg } from '../src/domain/render/compose'
 import { toPalettes, type FillDef } from '../src/domain/render/fills'
 import { defaultRenderContext } from '../src/domain/render/palettes'
+import { editorFonts } from '../src/services/banderinPreview'
 import { validateOverrides } from '../src/domain/template/overrides'
 import { validateTemplate } from '../src/domain/template/manifest'
 import type { Template } from '../src/domain/template/types'
@@ -49,8 +50,12 @@ describe('default palettes', () => {
     expect(Object.keys(defaultRenderContext.swatches.metalicos)).toEqual(expect.arrayContaining(['dorado', 'plateado', 'rosa']))
   })
 
-  test('font ids map to non-empty family names, including the legacy font', () => {
-    expect(defaultRenderContext.fonts.guirnaldas).toBe('Guirnaldas')
+  test('only exposes the approved design fonts', () => {
+    expect(editorFonts.map(({ id }) => id)).toEqual([
+      'writing-christmas', 'thick', 'mama', 'holiday-seasons', 'christmas', 'andryan',
+      'emilys-candy', 'normal', 'jolly-scriptble',
+    ])
+    expect(Object.keys(defaultRenderContext.fonts)).toEqual(editorFonts.map(({ id }) => id))
     for (const family of Object.values(defaultRenderContext.fonts)) expect(family.length).toBeGreaterThan(0)
   })
 })
@@ -86,14 +91,14 @@ describe('default palettes with the compositor', () => {
       expect(composeSvg(template, assets, overrides, defaultRenderContext)).toContain('<pattern id="b-fill-pattern-fondo"')
     }
     for (const colorId of Object.keys(defaultRenderContext.swatches.tipografia)) {
-      const overrides = { 'text-nombre': { kind: 'text' as const, text: 'Luna', fontId: 'lobster', colorId } }
+      const overrides = { 'text-nombre': { kind: 'text' as const, text: 'Luna', fontId: 'thick', colorId } }
       expect(validateOverrides(template, overrides, palettes)).toEqual([])
       expect(composeSvg(template, assets, overrides, defaultRenderContext)).toContain('<text')
     }
   })
 
   test('metallic text uses a gradient fill', () => {
-    const overrides = { 'text-nombre': { kind: 'text' as const, text: 'Luna', fontId: 'lobster', colorId: 'dorado' } }
+    const overrides = { 'text-nombre': { kind: 'text' as const, text: 'Luna', fontId: 'thick', colorId: 'dorado' } }
     expect(composeSvg(template, assets, overrides, defaultRenderContext)).toContain('fill="url(#b-grad-text-nombre)"')
   })
 })

@@ -42,7 +42,7 @@ import { prepareEditPhoto } from '../../services/photoImport'
 import type { Overrides, PhotoLayer, PhotoTransform, Rect, TextLayer } from '../../domain/template/types'
 import { needsOptionalCustomization } from '../../domain/template/overrides'
 
-const initialText: { text: string; fontId: string; colorId: string; sizePt?: number } = { text: '', fontId: 'guirnaldas', colorId: 'blanco' }
+const initialText: { text: string; fontId: string; colorId: string; sizePt?: number } = { text: '', fontId: 'thick', colorId: 'blanco' }
 const MIN_SCALE = 1
 const MAX_SCALE = 3
 const colorLabels: Record<string, string> = {

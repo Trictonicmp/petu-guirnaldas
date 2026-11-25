@@ -1,0 +1,44 @@
+{
+  "id": "baston-cute",
+  "nombre": "Bastón cute",
+  "svg": "baston-cute.svg",
+  "version": 1,
+  "ancho_mm": 95.3073,
+  "viewbox_ancho": 2210.08,
+  "capas": [
+    {
+      "origen": "base-color",
+      "tipo": "color",
+      "etiqueta": "Color de la base",
+      "paleta": "hueso",
+      "predeterminado": "blanco-natural"
+    },
+    {
+      "origen": "color-baston",
+      "tipo": "color",
+      "etiqueta": "Color del bastón",
+      "paleta": "baston-cute",
+      "predeterminado": "rosa"
+    },
+    {
+      "origen": "area-texto",
+      "tipo": "texto",
+      "maximo_caracteres": 12,
+      "fuentes": [
+        "writing-christmas",
+        "thick",
+        "mama",
+        "holiday-seasons",
+        "christmas",
+        "andryan"
+      ],
+      "fuente_predeterminada": "thick",
+      "paleta_color": "texto-huesito",
+      "color_predeterminado": "dorado"
+    },
+    {
+      "origen": "ojillo",
+      "tipo": "fijo"
+    }
+  ]
+}

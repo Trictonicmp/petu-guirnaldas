@@ -9,6 +9,7 @@ import { coloresCatalogo, defaultRenderContext } from '../src/domain/render/pale
 import { loadDesignImports } from '../src/services/banderinPreview'
 import { validateTemplate } from '../src/domain/template/manifest'
 import { validateOverrides } from '../src/domain/template/overrides'
+import generatedDesigns from '../src/domain/content/generated-designs.json'
 
 const svg = readFileSync('src/public/assets/christmas/instantanea-con-nombre.svg', 'utf8')
 const raw: unknown = {
@@ -20,7 +21,7 @@ const raw: unknown = {
     { origen: 'area-foto', tipo: 'foto', mascara: 'rectangular' },
     { origen: 'marco-instantanea', tipo: 'color', etiqueta: 'Marco', paleta: 'hueso', predeterminado: 'blanco-natural' },
     { origen: 'estrella', tipo: 'color', etiqueta: 'Estrella', paleta: 'estrella-instantanea', predeterminado: 'dorado' },
-    { origen: 'area-texto', tipo: 'texto', maximo_caracteres: 20, fuentes: ['guirnaldas'], fuente_predeterminada: 'guirnaldas', paleta_color: 'texto-huesito', color_predeterminado: 'rojo-navidad' },
+    { origen: 'area-texto', tipo: 'texto', maximo_caracteres: 20, fuentes: ['writing-christmas', 'thick', 'mama', 'holiday-seasons', 'christmas', 'andryan'], fuente_predeterminada: 'thick', paleta_color: 'texto-huesito', color_predeterminado: 'rojo-navidad' },
     { origen: 'ojillo', tipo: 'fijo' },
   ],
 }
@@ -28,6 +29,18 @@ const manifest = parseDesignManifest(raw)
 const design = designFromManifest(manifest)
 const imported = design.importSvg(svg)
 const palettes = toPalettes(defaultRenderContext)
+
+test('el catálogo separa las fuentes navideñas de las fuentes para frases largas', () => {
+  const christmasFonts = ['writing-christmas', 'thick', 'mama', 'holiday-seasons', 'christmas', 'andryan']
+  const longTextFonts = ['emilys-candy', 'normal', 'jolly-scriptble']
+  const textLayers = generatedDesigns.flatMap((entry) => entry.capas.filter((layer) => layer.tipo === 'texto'))
+  expect(textLayers.length).toBeGreaterThan(0)
+  for (const layer of textLayers) {
+    const expectedFonts = layer.modo === 'frase' ? longTextFonts : christmasFonts
+    expect(layer.fuentes).toEqual(expectedFonts)
+    expect(layer.fuente_predeterminada).toBe(layer.modo === 'frase' ? 'jolly-scriptble' : 'thick')
+  }
+})
 
 test('importa la instantánea con patrón, polígono y guías', () => {
   expect(inspectCorelSvg(svg).issues).toEqual([])
@@ -184,7 +197,7 @@ test('importa Foquito cute con nombre vertical y opciones independientes', () =>
   expect(result.template.layers.find((layer) => layer.kind === 'text')).toMatchObject({ rotation: -90, maxLength: 20 })
   expect(defaults['color-base']).toEqual({ kind: 'color', optionId: 'rosa' })
   expect(defaults['color-color-foco']).toEqual({ kind: 'color', optionId: 'rosa-suave' })
-  expect(defaults['text-area-texto']).toMatchObject({ colorId: 'blanco', fontId: 'guirnaldas' })
+  expect(defaults['text-area-texto']).toMatchObject({ colorId: 'blanco', fontId: 'thick' })
   expect(validateOverrides(result.template, { ...defaults, 'color-color-foco': { kind: 'color', optionId: 'verde-dulce' } }, palettes)).toEqual([])
   const textConfig = raw.capas.find((layer: { tipo: string }) => layer.tipo === 'texto')
   textConfig.angulo = 45
@@ -201,9 +214,9 @@ test('importa Pinito caramelo y conserva la medida física del patrón de rayas'
   expect(validateOverrides(result.template, defaults, palettes)).toEqual([])
   expect(defaults['pattern-base-patron']).toEqual({ kind: 'pattern', optionId: 'rojo-navidad' })
   expect(defaults['color-color-base']).toEqual({ kind: 'color', optionId: 'rosa-light' })
-  expect(defaults['text-area-texto']).toMatchObject({ fontId: 'guirnaldas', colorId: 'dorado' })
+  expect(defaults['text-area-texto']).toMatchObject({ fontId: 'thick', colorId: 'dorado' })
   expect(validateOverrides(result.template, { ...defaults, 'color-color-base': { kind: 'color', optionId: 'blanco-glitter' } }, palettes)).toEqual([])
-  expect(validateOverrides(result.template, { ...defaults, 'text-area-texto': { kind: 'text', text: 'Ana', fontId: 'guirnaldas', colorId: 'rojo-navidad' } }, palettes).some((issue) => issue.code === 'invalid-option')).toBe(true)
+  expect(validateOverrides(result.template, { ...defaults, 'text-area-texto': { kind: 'text', text: 'Ana', fontId: 'thick', colorId: 'rojo-navidad' } }, palettes).some((issue) => issue.code === 'invalid-option')).toBe(true)
   const output = composeSvg(result.template, result.assets, defaults, defaultRenderContext)
   const pattern = defaultRenderContext.patterns.rayas['rojo-navidad']
   const scale = Number(output.match(/patternTransform="scale\(([^)]+)\)"/)?.[1])
@@ -227,7 +240,7 @@ test('importa Bastón cute con colores independientes y nombre inclinado', () =>
   expect(validateOverrides(result.template, defaults, palettes)).toEqual([])
   expect(defaults['color-base-color']).toEqual({ kind: 'color', optionId: 'blanco-natural' })
   expect(defaults['color-color-baston']).toEqual({ kind: 'color', optionId: 'rosa' })
-  expect(defaults['text-area-texto']).toMatchObject({ fontId: 'guirnaldas', colorId: 'dorado' })
+  expect(defaults['text-area-texto']).toMatchObject({ fontId: 'thick', colorId: 'dorado' })
   const text = result.template.layers.find((layer) => layer.kind === 'text')
   if (!text || text.kind !== 'text' || text.guideRotation === undefined) throw new Error('Falta la guía inclinada')
   expect(text.maxLength).toBe(12)
@@ -240,14 +253,14 @@ test('importa Bastón cute con colores independientes y nombre inclinado', () =>
   expect(manifest.viewbox_ancho).toBe(2210.08)
   for (const colorId of ['dorado', 'plateado', 'rojo-metalico', 'verde-metalico', 'rojo-navidad', 'verde-pino']) {
     expect(validateOverrides(result.template, {
-      ...defaults, 'text-area-texto': { kind: 'text', text: 'Navidad', fontId: 'guirnaldas', colorId },
+      ...defaults, 'text-area-texto': { kind: 'text', text: 'Navidad', fontId: 'thick', colorId },
     }, palettes)).toEqual([])
   }
   expect(validateOverrides(result.template, {
-    ...defaults, 'text-area-texto': { kind: 'text', text: '1234567890123', fontId: 'guirnaldas', colorId: 'dorado' },
+    ...defaults, 'text-area-texto': { kind: 'text', text: '1234567890123', fontId: 'thick', colorId: 'dorado' },
   }, palettes).some((issue) => issue.code === 'text-too-long')).toBe(true)
   const output = composeSvg(result.template, result.assets, {
-    ...defaults, 'text-area-texto': { kind: 'text', text: 'Ana', fontId: 'guirnaldas', colorId: 'dorado' },
+    ...defaults, 'text-area-texto': { kind: 'text', text: 'Ana', fontId: 'thick', colorId: 'dorado' },
   }, { ...defaultRenderContext, measureText: () => ({ left: 0.3, right: 0.5, ascent: 0.7, descent: 0.3 }) })
   expect(output).toContain(`rotate(${Math.round(text.guideRotation * 1000000) / 1000000})`)
   expect(output).toContain('>Ana</text>')
@@ -275,7 +288,7 @@ test('importa Huellita cute con dos patrones, colores independientes y nombre', 
   expect(defaults['pattern-patron-mascota']).toEqual({ kind: 'pattern', optionId: 'mascota-rojo-navidad' })
   expect(defaults['color-marco']).toEqual({ kind: 'color', optionId: 'dorado' })
   expect(defaults['color-huella']).toEqual({ kind: 'color', optionId: 'blanco' })
-  expect(defaults['text-area-texto']).toMatchObject({ fontId: 'guirnaldas', colorId: 'dorado' })
+  expect(defaults['text-area-texto']).toMatchObject({ fontId: 'thick', colorId: 'dorado' })
   expect(result.assets['fixed-capa-x0020-1']).toContain('<image ')
   const colors = { 'rojo-navidad': '#AF0F2A', 'rosa-pastel': '#F9DAE0', 'verde-musgo': '#606535' }
   for (const kind of ['mascota', 'rayas']) {
@@ -297,11 +310,11 @@ test('importa Huellita cute con dos patrones, colores independientes y nombre', 
       ...defaults,
       'color-marco': { kind: 'color', optionId },
       'color-huella': { kind: 'color', optionId },
-      'text-area-texto': { kind: 'text', text: '1234567890', fontId: 'guirnaldas', colorId: optionId },
+      'text-area-texto': { kind: 'text', text: '1234567890', fontId: 'thick', colorId: optionId },
     }, palettes)).toEqual([])
   }
   expect(validateOverrides(result.template, {
-    ...defaults, 'text-area-texto': { kind: 'text', text: '12345678901', fontId: 'guirnaldas', colorId: 'dorado' },
+    ...defaults, 'text-area-texto': { kind: 'text', text: '12345678901', fontId: 'thick', colorId: 'dorado' },
   }, palettes).some((issue) => issue.code === 'text-too-long')).toBe(true)
 })
 
@@ -317,7 +330,7 @@ test('importa Huellita nombre con base editable y contornos fijos', () => {
   expect(validateTemplate(result.template, palettes)).toEqual([])
   expect(validateOverrides(result.template, defaults, palettes)).toEqual([])
   expect(defaults['color-base']).toEqual({ kind: 'color', optionId: 'rosa-pastel' })
-  expect(defaults['text-area-texto']).toMatchObject({ fontId: 'guirnaldas', colorId: 'dorado' })
+  expect(defaults['text-area-texto']).toMatchObject({ fontId: 'thick', colorId: 'dorado' })
   expect(result.assets['fixed-contornos']).toContain('<path ')
   expect(result.assets['fixed-ojillo']).toContain('<image ')
   for (const optionId of ['rosa', 'rosa-pastel', 'dorado', 'rojo-metalico', 'verde-metalico']) {
@@ -329,7 +342,7 @@ test('importa Huellita nombre con base editable y contornos fijos', () => {
     ...defaults, 'color-base': { kind: 'color', optionId: 'plateado' },
   }, palettes).some((issue) => issue.code === 'invalid-option')).toBe(true)
   expect(validateOverrides(result.template, {
-    ...defaults, 'text-area-texto': { kind: 'text', text: '12345678901', fontId: 'guirnaldas', colorId: 'dorado' },
+    ...defaults, 'text-area-texto': { kind: 'text', text: '12345678901', fontId: 'thick', colorId: 'dorado' },
   }, palettes).some((issue) => issue.code === 'text-too-long')).toBe(true)
 })
 
@@ -346,7 +359,7 @@ test('importa Estrella inicial con borde metálico, rellenos limitados e inicial
   expect(validateOverrides(result.template, defaults, palettes)).toEqual([])
   expect(defaults['color-base']).toEqual({ kind: 'color', optionId: 'plateado' })
   expect(defaults['pattern-base-patron']).toEqual({ kind: 'pattern', optionId: 'kraft-rayas-rojo-navidad' })
-  expect(defaults['text-area-inicial']).toMatchObject({ fontId: 'guirnaldas', colorId: 'dorado' })
+  expect(defaults['text-area-inicial']).toMatchObject({ fontId: 'thick', colorId: 'dorado' })
   expect(result.assets['fixed-ojillo']).toContain('<image ')
   const patternOptions = [
     'kraft-rayas-rojo-navidad',
@@ -371,7 +384,7 @@ test('importa Estrella inicial con borde metálico, rellenos limitados e inicial
     }, palettes)).toEqual([])
   }
   expect(validateOverrides(result.template, {
-    ...defaults, 'text-area-inicial': { kind: 'text', text: 'AB', fontId: 'guirnaldas', colorId: 'dorado' },
+    ...defaults, 'text-area-inicial': { kind: 'text', text: 'AB', fontId: 'thick', colorId: 'dorado' },
   }, palettes).some((issue) => issue.code === 'text-too-long')).toBe(true)
 })
 
@@ -387,7 +400,7 @@ test('importa Corazón cottage core con patrones, colores y texto en el sentido 
   expect(validateOverrides(result.template, defaults, palettes)).toEqual([])
   expect(defaults['pattern-base-patron-mascota']).toEqual({ kind: 'pattern', optionId: 'mascota-rosa-pastel' })
   expect(defaults['color-fondo']).toEqual({ kind: 'color', optionId: 'rosa' })
-  expect(defaults['text-area-texto']).toMatchObject({ fontId: 'guirnaldas', colorId: 'blanco' })
+  expect(defaults['text-area-texto']).toMatchObject({ fontId: 'thick', colorId: 'blanco' })
   expect(result.assets['fixed-ojillo']).toContain('<image ')
   const text = result.template.layers.find((layer) => layer.kind === 'text')
   if (!text || text.kind !== 'text' || text.guideRotation === undefined) throw new Error('Falta la guía inclinada')
@@ -412,10 +425,10 @@ test('importa Corazón cottage core con patrones, colores y texto en el sentido 
     expect(validateOverrides(result.template, { ...defaults, 'color-fondo': { kind: 'color', optionId } }, palettes)).toEqual([])
   }
   for (const colorId of ['blanco', 'dorado', 'plateado', 'rojo-navidad', 'rosa', 'verde-heno']) {
-    expect(validateOverrides(result.template, { ...defaults, 'text-area-texto': { kind: 'text', text: '123456789012', fontId: 'guirnaldas', colorId } }, palettes)).toEqual([])
+    expect(validateOverrides(result.template, { ...defaults, 'text-area-texto': { kind: 'text', text: '123456789012', fontId: 'thick', colorId } }, palettes)).toEqual([])
   }
-  expect(validateOverrides(result.template, { ...defaults, 'text-area-texto': { kind: 'text', text: '1234567890123', fontId: 'guirnaldas', colorId: 'blanco' } }, palettes).some((issue) => issue.code === 'text-too-long')).toBe(true)
-  const output = composeSvg(result.template, result.assets, { ...defaults, 'text-area-texto': { kind: 'text', text: 'Ana', fontId: 'guirnaldas', colorId: 'blanco' } }, { ...defaultRenderContext, measureText: () => ({ left: 0.3, right: 0.5, ascent: 0.7, descent: 0.3 }) })
+  expect(validateOverrides(result.template, { ...defaults, 'text-area-texto': { kind: 'text', text: '1234567890123', fontId: 'thick', colorId: 'blanco' } }, palettes).some((issue) => issue.code === 'text-too-long')).toBe(true)
+  const output = composeSvg(result.template, result.assets, { ...defaults, 'text-area-texto': { kind: 'text', text: 'Ana', fontId: 'thick', colorId: 'blanco' } }, { ...defaultRenderContext, measureText: () => ({ left: 0.3, right: 0.5, ascent: 0.7, descent: 0.3 }) })
   expect(output).toContain(`rotate(${Math.round(text.guideRotation * 1000000) / 1000000})`)
   expect(output).toContain('>Ana</text>')
   raw.capas.find((layer: { tipo: string }) => layer.tipo === 'texto').invertir_guia = 'si'
@@ -432,7 +445,7 @@ test('importa Huesito nombre con base kraft, papeles y texto independientes', ()
   expect(validateOverrides(result.template, defaults, palettes)).toEqual([])
   expect(defaults['color-base-color']).toEqual({ kind: 'color', optionId: 'kraft' })
   expect(defaults['pattern-patron-mascota']).toEqual({ kind: 'pattern', optionId: 'mascota-rosa-pastel' })
-  expect(defaults['text-area-texto']).toMatchObject({ fontId: 'guirnaldas', colorId: 'rojo-navidad' })
+  expect(defaults['text-area-texto']).toMatchObject({ fontId: 'thick', colorId: 'rojo-navidad' })
   expect(result.assets['fixed-ojillo']).toContain('<image ')
   const colors = { 'rosa-pastel': '#F9DAE0', rosa: '#FECDDC', 'verde-pastel': '#DCE897', 'verde-heno': '#A5B1A4', 'rojo-navidad': '#AF0F2A', 'verde-musgo': '#606535', 'verde-pino': '#2B5033' }
   for (const kind of ['mascota', 'rayas']) {
@@ -461,9 +474,9 @@ test('importa Huesito nombre con base kraft, papeles y texto independientes', ()
     expect(composeSvg(result.template, result.assets, overrides, defaultRenderContext)).toContain('fill="url(#b-grad-pattern-patron-mascota)"')
   }
   for (const colorId of ['dorado', 'plateado', 'blanco', 'rojo-navidad', 'verde-pino']) {
-    expect(validateOverrides(result.template, { ...defaults, 'text-area-texto': { kind: 'text', text: '123456789012', fontId: 'guirnaldas', colorId } }, palettes)).toEqual([])
+    expect(validateOverrides(result.template, { ...defaults, 'text-area-texto': { kind: 'text', text: '123456789012', fontId: 'thick', colorId } }, palettes)).toEqual([])
   }
-  expect(validateOverrides(result.template, { ...defaults, 'text-area-texto': { kind: 'text', text: '1234567890123', fontId: 'guirnaldas', colorId: 'rojo-navidad' } }, palettes).some((issue) => issue.code === 'text-too-long')).toBe(true)
+  expect(validateOverrides(result.template, { ...defaults, 'text-area-texto': { kind: 'text', text: '1234567890123', fontId: 'thick', colorId: 'rojo-navidad' } }, palettes).some((issue) => issue.code === 'text-too-long')).toBe(true)
 })
 
 test('todos los diseños con mascota ofrecen los siete colores estandarizados', () => {
@@ -495,7 +508,7 @@ test('importa Pececito nombre con rayas, cuerpo y texto independientes', () => {
   expect(validateOverrides(result.template, defaults, palettes)).toEqual([])
   expect(defaults['pattern-base']).toEqual({ kind: 'pattern', optionId: 'rojo-navidad' })
   expect(defaults['color-color']).toEqual({ kind: 'color', optionId: 'rosa' })
-  expect(defaults['text-area-texto']).toMatchObject({ fontId: 'guirnaldas', colorId: 'blanco' })
+  expect(defaults['text-area-texto']).toMatchObject({ fontId: 'thick', colorId: 'blanco' })
   expect(result.assets['fixed-ojillo']).toContain('<image ')
   const patternColors = ['rosa-pastel', 'rosa', 'verde-pastel', 'verde-heno', 'rojo-navidad', 'verde-musgo', 'verde-pino']
   for (const optionId of patternColors) {
@@ -514,11 +527,11 @@ test('importa Pececito nombre con rayas, cuerpo y texto independientes', () => {
   }
   for (const colorId of ['dorado', 'plateado', 'blanco', 'rojo-navidad', 'verde-pino']) {
     expect(validateOverrides(result.template, {
-      ...defaults, 'text-area-texto': { kind: 'text', text: 'Pececito', fontId: 'guirnaldas', colorId },
+      ...defaults, 'text-area-texto': { kind: 'text', text: 'Pececito', fontId: 'thick', colorId },
     }, palettes)).toEqual([])
   }
   expect(validateOverrides(result.template, {
-    ...defaults, 'text-area-texto': { kind: 'text', text: '1234567890123', fontId: 'guirnaldas', colorId: 'blanco' },
+    ...defaults, 'text-area-texto': { kind: 'text', text: '1234567890123', fontId: 'thick', colorId: 'blanco' },
   }, palettes).some((issue) => issue.code === 'text-too-long')).toBe(true)
 })
 
@@ -533,7 +546,7 @@ test('importa Botita nombre con patrón de mascota, felpa y texto configurables'
   expect(validateOverrides(result.template, defaults, palettes)).toEqual([])
   expect(defaults['pattern-base']).toEqual({ kind: 'pattern', optionId: 'rosa' })
   expect(defaults['color-felpa']).toEqual({ kind: 'color', optionId: 'rosa-pastel' })
-  expect(defaults['text-area-texto']).toMatchObject({ fontId: 'guirnaldas', colorId: 'rojo-navidad' })
+  expect(defaults['text-area-texto']).toMatchObject({ fontId: 'thick', colorId: 'rojo-navidad' })
   expect(result.assets['fixed-ojillo']).toContain('<image ')
   const patternColors = ['rosa-pastel', 'rosa', 'verde-pastel', 'verde-heno', 'rojo-navidad', 'verde-musgo', 'verde-pino']
   for (const optionId of patternColors) {
@@ -546,11 +559,11 @@ test('importa Botita nombre con patrón de mascota, felpa y texto configurables'
   }
   for (const colorId of ['blanco', 'rojo-navidad']) {
     expect(validateOverrides(result.template, {
-      ...defaults, 'text-area-texto': { kind: 'text', text: 'Botita linda', fontId: 'guirnaldas', colorId },
+      ...defaults, 'text-area-texto': { kind: 'text', text: 'Botita linda', fontId: 'thick', colorId },
     }, palettes)).toEqual([])
   }
   expect(validateOverrides(result.template, {
-    ...defaults, 'text-area-texto': { kind: 'text', text: '1234567890123', fontId: 'guirnaldas', colorId: 'rojo-navidad' },
+    ...defaults, 'text-area-texto': { kind: 'text', text: '1234567890123', fontId: 'thick', colorId: 'rojo-navidad' },
   }, palettes).some((issue) => issue.code === 'text-too-long')).toBe(true)
   const text = result.template.layers.find((layer) => layer.kind === 'text')
   if (!text || text.kind !== 'text' || text.guideRotation === undefined) throw new Error('Falta la guía inclinada')
@@ -594,7 +607,7 @@ test('importa Esfera familia con base estampada y texto personalizable', () => {
   expect(validateOverrides(result.template, defaults, palettes)).toEqual([])
   expect(defaults['pattern-base']).toEqual({ kind: 'pattern', optionId: 'mascota-rosa-pastel' })
   expect(defaults['color-corazon']).toEqual({ kind: 'color', optionId: 'rosa' })
-  expect(defaults['text-area-texto']).toMatchObject({ fontId: 'guirnaldas', colorId: 'dorado' })
+  expect(defaults['text-area-texto']).toMatchObject({ fontId: 'thick', colorId: 'dorado' })
   expect(result.assets['fixed-color-estatico']).toContain('fill="#F9DAE0"')
   expect(result.assets['fixed-texto-predeterminado']).toBeDefined()
   expect(result.assets['fixed-adorno']).toBeDefined()
@@ -608,11 +621,11 @@ test('importa Esfera familia con base estampada y texto personalizable', () => {
   }
   for (const colorId of ['dorado', 'plateado', 'rojo-metalico', 'verde-metalico']) {
     expect(validateOverrides(result.template, {
-      ...defaults, 'text-area-texto': { kind: 'text', text: '12345678901234567890', fontId: 'guirnaldas', colorId },
+      ...defaults, 'text-area-texto': { kind: 'text', text: '12345678901234567890', fontId: 'thick', colorId },
     }, palettes)).toEqual([])
   }
   expect(validateOverrides(result.template, {
-    ...defaults, 'text-area-texto': { kind: 'text', text: '123456789012345678901', fontId: 'guirnaldas', colorId: 'dorado' },
+    ...defaults, 'text-area-texto': { kind: 'text', text: '123456789012345678901', fontId: 'thick', colorId: 'dorado' },
   }, palettes).some((issue) => issue.code === 'text-too-long')).toBe(true)
 })
 
@@ -626,7 +639,7 @@ test('importa Gatito nombre con base editable, cuerpo kraft y texto personalizab
   expect(validateTemplate(result.template, palettes)).toEqual([])
   expect(validateOverrides(result.template, defaults, palettes)).toEqual([])
   expect(defaults['color-base']).toEqual({ kind: 'color', optionId: 'rosa-pastel' })
-  expect(defaults['text-area-texto']).toMatchObject({ fontId: 'guirnaldas', colorId: 'rosa-pastel' })
+  expect(defaults['text-area-texto']).toMatchObject({ fontId: 'thick', colorId: 'rosa-pastel' })
   expect(result.assets['fixed-color']).toContain('fill="#BA8F4E"')
   expect(result.assets['fixed-ojillo']).toContain('<image ')
   for (const optionId of ['rosa-pastel', 'dorado', 'rojo-metalico', 'plateado', 'verde-metalico', 'rojo-navidad', 'verde-musgo']) {
@@ -634,10 +647,10 @@ test('importa Gatito nombre con base editable, cuerpo kraft y texto personalizab
   }
   for (const colorId of ['blanco', 'rojo-navidad', 'verde-pino', 'dorado', 'plateado', 'verde-metalico', 'rojo-metalico', 'rosa-pastel']) {
     expect(validateOverrides(result.template, {
-      ...defaults, 'text-area-texto': { kind: 'text', text: 'Gatito feliz', fontId: 'guirnaldas', colorId },
+      ...defaults, 'text-area-texto': { kind: 'text', text: 'Gatito feliz', fontId: 'thick', colorId },
     }, palettes)).toEqual([])
   }
   expect(validateOverrides(result.template, {
-    ...defaults, 'text-area-texto': { kind: 'text', text: '1234567890123', fontId: 'guirnaldas', colorId: 'rosa-pastel' },
+    ...defaults, 'text-area-texto': { kind: 'text', text: '1234567890123', fontId: 'thick', colorId: 'rosa-pastel' },
   }, palettes).some((issue) => issue.code === 'text-too-long')).toBe(true)
 })

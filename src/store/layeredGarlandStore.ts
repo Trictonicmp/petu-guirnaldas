@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { availableChristmasDesigns, defaultOverrides } from '../domain/content/designs'
 import { createEmptySlots, MAX_LAYERED_BANDERINES, withoutPhotos, type LayeredItem, type LayeredSlot } from '../domain/garland/layered'
-import type { Overrides } from '../domain/template/types'
+import type { LayerOverride, Overrides } from '../domain/template/types'
 
 const STORAGE_KEY = 'petu-garland-layers'
 
@@ -17,6 +17,70 @@ type LayeredGarlandState = {
   removeItem: (index: number) => void
   resetGarland: () => void
   setOrderNumber: (value: string) => void
+}
+
+type PersistedLayeredGarlandState = Pick<LayeredGarlandState, 'slots' | 'orderNumber'>
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isFiniteNumber = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value)
+
+function isLayerOverride(value: unknown): value is LayerOverride {
+  if (!isRecord(value)) return false
+  if (value.kind === 'color' || value.kind === 'pattern') return typeof value.optionId === 'string'
+  if (value.kind === 'text') {
+    return typeof value.text === 'string'
+      && typeof value.fontId === 'string'
+      && typeof value.colorId === 'string'
+      && (value.sizePt === undefined || isFiniteNumber(value.sizePt))
+  }
+  if (value.kind === 'photo') {
+    const transform = value.transform
+    return typeof value.url === 'string'
+      && isRecord(transform)
+      && isFiniteNumber(transform.x)
+      && isFiniteNumber(transform.y)
+      && isFiniteNumber(transform.scale)
+      && isFiniteNumber(transform.rotation)
+      && (value.aspect === undefined || isFiniteNumber(value.aspect))
+      && (value.sourceWidth === undefined || isFiniteNumber(value.sourceWidth))
+  }
+  return false
+}
+
+function isLayeredItem(value: unknown): value is LayeredItem {
+  return isRecord(value)
+    && typeof value.id === 'string'
+    && typeof value.designId === 'string'
+    && isRecord(value.overrides)
+    && Object.values(value.overrides).every(isLayerOverride)
+}
+
+function isPersistedLayeredGarlandState(value: unknown): value is PersistedLayeredGarlandState {
+  return isRecord(value)
+    && typeof value.orderNumber === 'string'
+    && Array.isArray(value.slots)
+    && value.slots.length === MAX_LAYERED_BANDERINES
+    && value.slots.every((slot) => slot === null || isLayeredItem(slot))
+}
+
+export function migrateLayeredGarlandState(value: unknown, version: number): PersistedLayeredGarlandState {
+  if (!isPersistedLayeredGarlandState(value)) throw new Error('No se pudo migrar el borrador guardado de la guirnalda.')
+  if (version >= 2) return value
+
+  const slots = value.slots.map((slot) => {
+    if (!slot) return null
+    const overrides = Object.fromEntries(Object.entries(slot.overrides).map(([layerId, override]) => {
+      if (override.kind !== 'text' || (override.fontId !== 'guirnaldas' && override.fontId !== 'badger')) {
+        return [layerId, override]
+      }
+      return [layerId, { ...override, fontId: slot.designId === 'liston-frase' ? 'jolly-scriptble' : 'thick' }]
+    }))
+    return { ...slot, overrides }
+  })
+  return { ...value, slots }
 }
 
 const newItem = (designId: string): LayeredItem => {
@@ -58,9 +122,10 @@ export const useLayeredGarlandStore = create<LayeredGarlandState>()(persist((set
   setOrderNumber: (orderNumber) => set({ orderNumber }),
 }), {
   name: STORAGE_KEY,
-  version: 1,
+  version: 2,
   partialize: ({ slots, orderNumber }) => ({
     slots: slots.map((slot) => slot && { ...slot, overrides: withoutPhotos(slot.overrides) }),
     orderNumber,
   }),
+  migrate: migrateLayeredGarlandState,
 }))

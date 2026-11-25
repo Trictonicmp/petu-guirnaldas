@@ -28,14 +28,14 @@ test('opciones independientes y predeterminadas se validan y renderizan', () => 
   expect(overrides['pattern-fondo']).toEqual({ kind: 'pattern', optionId: 'rojo-navidad' })
   expect(overrides['color-marco']).toEqual({ kind: 'color', optionId: 'dorado' })
   expect(overrides['color-hueso']).toEqual({ kind: 'color', optionId: 'blanco-natural' })
-  expect(overrides['text-nombre']).toMatchObject({ fontId: 'guirnaldas', colorId: 'rojo-navidad' })
+  expect(overrides['text-nombre']).toMatchObject({ fontId: 'thick', colorId: 'rojo-navidad' })
 
   const changed = {
     ...overrides,
     'pattern-fondo': { kind: 'pattern' as const, optionId: 'verde-pino' },
     'color-marco': { kind: 'color' as const, optionId: 'rojo-metalico' },
     'color-hueso': { kind: 'color' as const, optionId: 'blanco-glitter' },
-    'text-nombre': { kind: 'text' as const, text: 'Luna', fontId: 'guirnaldas', colorId: 'verde-pino' },
+    'text-nombre': { kind: 'text' as const, text: 'Luna', fontId: 'thick', colorId: 'verde-pino' },
     'photo-foto': { kind: 'photo' as const, url: 'https://example.com/foto.png', transform: { x: 0, y: 0, scale: 1, rotation: 0 } },
   }
   expect(validateOverrides(imported.template, changed, palettes)).toEqual([])

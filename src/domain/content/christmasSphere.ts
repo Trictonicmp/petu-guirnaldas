@@ -13,7 +13,7 @@ export const christmasSphereSpec: CorelTemplateSpec = {
     { sourceId: 'foto', layer: { id: 'fixed-foto-base', kind: 'fixed', z: 2 } },
     { sourceId: 'foto', layer: { id: 'mask-foto', kind: 'mask', z: 3 } },
     { sourceId: 'foto', layer: { id: 'photo-foto', kind: 'photo', z: 4, area: christmasSpherePhotoArea, maskLayerId: 'mask-foto' } },
-    { sourceId: 'texto', areaFromSource: true, optional: true, layer: { id: 'text-nombre', kind: 'text', z: 6, area: { x: 0, y: 0, width: 1, height: 1 }, maxLength: 20, fontIds: ['guirnaldas', 'badger'], colorPaletteId: 'tipografia' } },
+    { sourceId: 'texto', areaFromSource: true, optional: true, layer: { id: 'text-nombre', kind: 'text', z: 6, area: { x: 0, y: 0, width: 1, height: 1 }, maxLength: 20, fontIds: ['writing-christmas', 'thick', 'mama', 'holiday-seasons', 'christmas', 'andryan'], colorPaletteId: 'tipografia' } },
     { sourceId: 'Rojo-metalico', layer: { id: 'color-mono', kind: 'color', z: 5, paletteId: 'metalicos', elevation: 1 } },
   ],
 }

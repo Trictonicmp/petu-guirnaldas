@@ -24,7 +24,7 @@ export const christmasPineSpec: CorelTemplateSpec = {
         area: { x: 0, y: 0, width: 1, height: 1 },
         maxLength: 20,
         minFontSize: 80,
-        fontIds: ['guirnaldas', 'badger'],
+        fontIds: ['writing-christmas', 'thick', 'mama', 'holiday-seasons', 'christmas', 'andryan'],
         colorPaletteId: 'tipografia',
       },
     },

@@ -26,8 +26,8 @@
       "tipo": "texto",
       "maximo_caracteres": 20,
       "angulo": -90,
-      "fuentes": ["guirnaldas"],
-      "fuente_predeterminada": "guirnaldas",
+      "fuentes": ["writing-christmas", "thick", "mama", "holiday-seasons", "christmas", "andryan"],
+      "fuente_predeterminada": "thick",
       "paleta_color": "texto-foquito",
       "color_predeterminado": "blanco"
     },
