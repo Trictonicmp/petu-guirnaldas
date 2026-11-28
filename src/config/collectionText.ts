@@ -3,30 +3,30 @@ import { helpTopics } from "../domain/help/helpTopics";
 export const commonText = {
   home: "Petu, inicio",
   orderNumber: "Número de pedido",
-  orderPrompt: "Escribe el número asociado a tu compra.",
+  orderPrompt: "Escriba el número asociado a su compra.",
   orderHelpLabel: "¿Dónde encuentro mi número de pedido?",
   orderHelp:
-    "Tu número de pedido fue enviado al correo electrónico que utilizaste para realizar tu compra en LolaPay. Si no lo encuentras, revisa también tu carpeta de spam o correo no deseado.",
-  orderRequired: "Ingresa tu número de pedido.",
+    "Su número de pedido fue enviado al correo electrónico que utilizó para realizar su compra en LolaPay. Si no lo encuentra, revise también su carpeta de spam o correo no deseado.",
+  orderRequired: "Ingrese su número de pedido.",
   cancel: "Cancelar",
   continue: "Continuar",
   openWhatsApp: "Abrir WhatsApp",
-  footer: "HECHO A MANO, HECHO PARA CELEBRAR",
+  footer: "HECHO A MANO, PARA CELEBRAR SU NAVIDAD JUNTOS",
   previewEyebrow: "ASÍ VA QUEDANDO",
   progressLabel: (total: number, max: number) =>
     `${total} de ${max} posiciones configuradas`,
   privacyNotice: {
-    title: "Cookies y uso de tus datos",
-    scrollHint: "Desliza para leer todo el aviso.",
+    title: "Cookies y uso de sus datos",
+    scrollHint: "Deslice para leer todo el aviso.",
     browser:
-      "Guardamos tu diseño y, si agregas fotos, copias en este navegador para conservar tu borrador. También recordamos aquí que cerraste este aviso.",
+      "Guardamos su diseño y, si agrega fotos, copias en este navegador para conservar su borrador. También recordamos aquí que cerró este aviso.",
     captcha:
-      "Al preparar un pedido navideño se utiliza hCaptcha para prevenir abusos; este servicio puede usar cookies y tratar información de tu dispositivo.",
+      "Al preparar un pedido navideño se utiliza hCaptcha para prevenir abusos; este servicio puede usar cookies y tratar información de su dispositivo.",
     captchaLink: "Privacidad de hCaptcha",
     order:
-      "Al enviar el pedido navideño, guardamos el diseño y las fotos originales en un servicio de alojamiento para preparar tu pedido. Quien tenga el enlace del pedido puede consultarlo; quien conozca la dirección de una foto puede verla.",
+      "Al enviar el pedido navideño, guardamos el diseño y las fotos originales en un servicio de alojamiento para preparar su pedido. Quien tenga el enlace del pedido puede consultarlo; quien conozca la dirección de una foto puede verla.",
     retention:
-      "Las imagenes subidas a esta aplicación son eliminadas una vez realizado tu pedido o en su defecto después de 20 días.",
+      "Las imagenes subidas a esta aplicación son eliminadas una vez realizado su pedido o en su defecto después de 20 días.",
     close: "Entendido",
   },
 } as const;
@@ -59,17 +59,17 @@ export const christmasText = {
   carousel: { ...defaultCarouselText },
   editor: {
     tabs: { design: "Diseño", colors: "Colores", text: "Texto", photo: "Foto" },
-    chooseDesign: "1. Elige tu diseño",
-    customizeDesign: "2. Personaliza tu diseño",
-    startCustomization: "Personalizar diseño",
+    chooseDesign: "1. Elija su diseño",
+    customizeDesign: "2. Personalice su diseño",
+    startCustomization: "Personalizar su diseño",
     changeDesign: "Cambiar diseño",
     noCustomization: "Este diseño no tiene opciones de personalización.",
     changeDesignTitle: "¿Cambiar de diseño?",
     changeDesignDescription:
-      "Se perderán los colores, texto y foto que hayas personalizado en este diseño.",
-    changeDesignConfirm: "Cambiar diseño",
+      "Se perderán los colores, texto y foto que haya personalizado en este diseño.",
+    changeDesignConfirm: "Cambiar su diseño",
     loading: "Cargando plantilla...",
-    preview: "Vista previa del banderín",
+    preview: "Vista previa de su banderín",
     previewDesign: (name: string) => `Vista previa de ${name}`,
     photoFrame: "Encuadre de la foto",
     photoHandle: (handle: string) =>
@@ -81,14 +81,14 @@ export const christmasText = {
     moreIncomplete:
       "Más opciones de personalización; hay opciones opcionales sin completar",
     incomplete: "Hay opciones opcionales sin completar",
-    optionalText: "Puedes agregar texto; es opcional",
-    optionalPhoto: "Puedes agregar una foto; es opcional",
+    optionalText: "Puede agregar texto; es opcional",
+    optionalPhoto: "Puede agregar una foto; es opcional",
     thumbnailError: "No se pudieron generar las miniaturas.",
     previewError: "No se pudo generar la vista previa.",
     phraseError: "No se pudo comprobar la frase.",
-    invalidPhoto: "Elige una imagen JPG, PNG o WebP.",
+    invalidPhoto: "Elija una imagen JPG, PNG o WebP.",
     photoTooLarge: "La foto debe pesar como máximo 15 MB.",
-    photoReadError: "No se pudo leer la foto. Prueba con un JPG o PNG.",
+    photoReadError: "No se pudo leer la foto. Pruebe con un JPG o PNG.",
     textLabel: "Dedicatoria",
     words: (count: number, max: number) => `${count}/${max} palabras`,
     phrasePlaceholder: "Escribe una frase",
@@ -128,54 +128,54 @@ export const christmasText = {
     skip: "Saltar tutorial",
     steps: {
       intro: {
-        title: "Crea tu colección",
+        title: "Cree su colección",
         description:
-          "Vamos a crear tu colección, recuerdo por recuerdo. Necesitas completar 10 posiciones.",
+          "Vamos a crear su colección, recuerdo por recuerdo. Necesita completar 10 posiciones.",
       },
       add: {
-        title: "Agrega tu primer recuerdo",
+        title: "Agregue su primer recuerdo",
         description:
-          "Toca + en una posición vacía para comenzar. Desliza las tarjetas para recorrer las 10 posiciones.",
+          "Toque + en una posición vacía para comenzar. Deslice las tarjetas para recorrer las 10 posiciones.",
       },
       design: {
-        title: "Elige un diseño",
+        title: "Elija un diseño",
         description:
-          "Explora los diseños, toca el que más te guste y selecciona Personalizar diseño para continuar.",
+          "Explore los diseños, toque el que más le guste y seleccione Personalizar diseño para continuar.",
       },
       colors: {
-        title: "Cambia los colores",
+        title: "Cambie los colores",
         description:
-          "Toca una muestra para cambiar los colores o patrones. Puedes desplazarte para ver todas las opciones.",
+          "Toque una muestra para cambiar los colores o patrones. Puede desplazarse para ver todas las opciones.",
       },
       text: {
-        title: "Agrega texto",
+        title: "Agregue texto",
         description:
-          "Escribe un nombre o dedicatoria y elige su fuente y color. El texto es opcional.",
+          "Escriba un nombre o dedicatoria y elija su fuente y color. El texto es opcional.",
       },
       photo: {
-        title: "Coloca una foto",
+        title: "Coloque una foto",
         description:
-          "Toca Subir foto para elegir una imagen. Después puedes moverla y ajustar su encuadre. La foto es opcional.",
+          "Toque Subir foto para elegir una imagen. Después puede moverla y ajustar su encuadre. La foto es opcional.",
       },
       finish: {
-        title: "Termina tu recuerdo",
+        title: "Termine su recuerdo",
         description:
-          "Cuando termines de personalizarlo, toca Listo para volver a tu colección.",
+          "Cuando termine de personalizarlo, toque Listo para volver a su colección.",
       },
       actions: {
-        title: "Duplica o elimina",
+        title: "Duplique o elimine",
         description:
-          "Usa los botones de la tarjeta para duplicar un recuerdo en una posición libre o eliminarlo con confirmación.",
+          "Use los botones de la tarjeta para duplicar un recuerdo en una posición libre o eliminarlo con confirmación.",
       },
       progress: {
-        title: "Tu progreso",
+        title: "Su progreso",
         description:
-          "El contador muestra cuántos recuerdos has configurado de los 10 que necesitas.",
+          "El contador muestra cuántos recuerdos ha configurado de los 10 que necesita.",
       },
       order: {
-        title: "Envía tu diseño",
+        title: "Envíe su diseño",
         description:
-          "Con los 10 recuerdos listos, toca Continuar, ingresa tu número de pedido y envía tu diseño por WhatsApp.",
+          "Con los 10 recuerdos listos, toque Continuar, ingrese su número de pedido y envíe su diseño por WhatsApp.",
       },
     },
   },
@@ -186,19 +186,19 @@ export const christmasText = {
   builderLabel: "Guirnalda de 10 banderines",
   collectionTitle: "Tu colección",
   carouselHint:
-    "Desliza las tarjetas hacia la izquierda o la derecha para recorrer tus esferas.",
+    "Deslice las tarjetas hacia la izquierda o la derecha para recorrer sus esferas.",
   unavailableDesign:
     "Hay diseños anteriores que no están disponibles en esta prueba.",
-  complete: "¡Tu colección está completa!",
+  complete: "¡Su colección está completa!",
   remaining: (count: number) =>
-    `Completa los ${count} banderines restantes para continuar.`,
-  checking: "Espera a que se compruebe la guirnalda.",
-  designLoadError: "No se pudo cargar los diseños.",
+    `Complete los ${count} banderines restantes para continuar.`,
+  checking: "Espere a que se compruebe la guirnalda.",
+  designLoadError: "No se pudieron cargar los diseños.",
   textCheckError: "No se pudieron comprobar las frases.",
   draftPhotoError:
-    "No se pudieron recuperar las fotos del borrador. Revisa el almacenamiento del navegador e inténtalo de nuevo.",
+    "No se pudieron recuperar las fotos del borrador. Revise el almacenamiento del navegador e inténtelo de nuevo.",
   draftPhotoMissing:
-    "Una o más fotos ya no están disponibles en este navegador. Vuelve a agregarlas; el resto de tu colección se conservó.",
+    "Una o más fotos ya no están disponibles en este navegador. Vuelva a agregarlas; el resto de su colección se conservó.",
   retry: "Reintentar",
   textIssueAt: (position: number, issue: string) =>
     `Banderín ${position}: ${issue}`,
@@ -236,7 +236,7 @@ export const christmasText = {
     "Una o más fotos ya no están disponibles. El resto del pedido se conserva.",
   recoveredError: "No se pudo abrir el pedido. Inténtalo de nuevo.",
   orderMessage: (order: string) => `Pedido: #${order}`,
-  orderGreeting: "Hola, diseñé esta guirnalda:",
+  orderGreeting: "Hola, diseñé esta guirnalda para usted:",
   orderText: (value: string) => `texto: ${value}`,
   orderPhoto: "con foto",
   orderFont: (value: string) => `fuente: ${value}`,
@@ -264,29 +264,29 @@ export const dayOfTheDeadText = {
     breed: "Raza o tipo de perro",
     breedPlaceholder: "Ejemplo: Labrador",
     breedHint:
-      "Incluiremos tu solicitud en el mensaje del pedido y te contactaremos para definir la silueta; podrás enviar una imagen de referencia por WhatsApp.",
+      "Incluiremos su solicitud en el mensaje del pedido y le contactaremos para definir la silueta; podrá enviar una imagen de referencia por WhatsApp.",
     color: "Color del papel",
     back: "Atrás",
     save: "Guardar cambios",
     add: "Agregar banderín",
   },
-  titleStart: "Diseña tu",
+  titleStart: "Diseñe su",
   titleAccent: "guirnalda",
   eyebrow: "UN FESTEJO MUY TUYO",
   topbarNote: "PAPEL PICADO HECHO CON CARIÑO",
   intro:
-    "Elige tus banderines favoritos y arma una guirnalda que hable de ustedes.",
+    "Elija sus banderines favoritos y arme una guirnalda que hable de ustedes.",
   builderLabel: "Guirnalda de 10 banderines",
   collectionTitle: "Tu guirnalda",
-  complete: "¡Tu guirnalda está completa!",
+  complete: "¡Su guirnalda está completa!",
   remaining: (count: number) =>
-    `Completa los ${count} banderines restantes para continuar.`,
+    `Complete los ${count} banderines restantes para continuar.`,
   invalidLink: "No se pudo abrir la guirnalda del enlace.",
   dismissInvalidLink: "Usar mi borrador",
   replaceDraftTitle: "¿Abrir la guirnalda del enlace?",
   replaceDraftDescription:
-    "Ya tienes una guirnalda guardada. Si abres el enlace, se reemplazará tu borrador actual.",
-  replaceDraftConfirm: "Abrir guirnalda",
+    "Ya tiene una guirnalda guardada. Si abres el enlace, se reemplazará tu borrador actual.",
+  replaceDraftConfirm: "Abrir su guirnalda",
   remove: "Eliminar banderín",
   removeTitle: "¿Eliminar este banderín?",
   removeDescription:
