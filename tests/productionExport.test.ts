@@ -11,9 +11,13 @@ const imported: CorelImport = {
     layers: [
       { id: 'mask-foto', kind: 'mask', z: 0 },
       { id: 'photo-foto', kind: 'photo', z: 1, area: { x: 0, y: 0, width: 1000, height: 500 }, maskLayerId: 'mask-foto' },
+      { id: 'fixed-image', kind: 'fixed', z: 2 },
     ],
   },
-  assets: { 'mask-foto': '<circle cx="500" cy="250" r="200"/>' },
+  assets: {
+    'mask-foto': '<circle cx="500" cy="250" r="200"/>',
+    'fixed-image': '<image x="0" y="0" width="10" height="10" href="data:image/png;base64,YQ=="/>',
+  },
   size: { widthMm: 100, heightMm: 50 },
   issues: [],
 }
@@ -34,9 +38,12 @@ test('genera un SVG físico por posición con la foto original y su máscara', a
   const files = unzipSync(zip)
   expect(Object.keys(files)).toEqual(['banderin-01.svg', 'banderin-02.svg'])
   const svg = strFromU8(files['banderin-01.svg'])
+  expect(svg).toContain('xmlns:xlink="http://www.w3.org/1999/xlink"')
   expect(svg).toContain('width="100mm" height="50mm"')
   expect(svg).toContain('<clipPath id="b1-clip-photo-foto"><circle')
-  expect(svg).toContain('href="data:image/jpeg;base64,b3JpZ2luYWw="')
+  expect(svg).toContain('xlink:href="data:image/jpeg;base64,b3JpZ2luYWw="')
+  expect(svg).toContain('xlink:href="data:image/png;base64,YQ=="')
+  expect(svg).not.toMatch(/<image\b[^>]*\shref="/)
   expect(svg).toContain('translate(510 245) rotate(15) scale(1.5) translate(-500 -250)')
   expect(fetches).toBe(1)
 })
