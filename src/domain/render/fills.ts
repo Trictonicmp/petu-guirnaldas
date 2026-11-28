@@ -12,6 +12,7 @@ export type RenderContext = {
   fonts: Record<string, string>
   /** Límites visibles en unidades de un em, relativos al centro y a la línea base. */
   measureText?: (text: string, fontId: string) => { left: number; right: number; ascent: number; descent: number }
+  outlineText?: (text: string, fontId: string, x: number, y: number, fontSize: number) => string
 }
 
 export const escapeXml = (value: string) =>

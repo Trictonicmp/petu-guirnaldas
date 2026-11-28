@@ -130,6 +130,28 @@ describe('composeSvg', () => {
     expect(composeSvg(rotated, assets, text, wide)).toContain('font-size="50"')
   })
 
+  test('outlines rotated names using the same fitted coordinates as preview', () => {
+    const rotated: Template = { ...template, layers: template.layers.map((layer) => layer.kind === 'text' ? { ...layer, fitMode: 'glyph-bounds', guideRotation: -60 } : layer) }
+    const text = { 'text-nombre': { kind: 'text' as const, text: 'Ana', fontId: 'lobster', colorId: 'blanco' } }
+    const outlined = { ...context, measureText: () => ({ left: 0.3, right: 0.5, ascent: 0.7, descent: 0.3 }),
+      outlineText: (value: string, fontId: string, x: number, y: number, size: number) => `<path d="${value}-${fontId}-${x}-${y}-${size}"/>` }
+    const svg = composeSvg(rotated, assets, text, outlined)
+    expect(svg).toContain('<g transform="translate(300 250) rotate(-60)" fill="#fff"><path d="Ana-lobster--10-20-100"/></g>')
+    expect(svg).not.toContain('<text')
+  })
+
+  test('outlines each printed line and keeps its clip area', () => {
+    const printed: Template = { ...template, unitsPerMm: 10, layers: template.layers.map((layer) => layer.kind === 'text'
+      ? { ...layer, printed: { maxWords: 30, sizesPt: [10], defaultSizePt: 10 } } : layer) }
+    const text = { 'text-nombre': { kind: 'text' as const, text: 'Ana\nLuis', fontId: 'lobster', colorId: 'blanco' } }
+    const outlined = { ...context, measureText: () => ({ left: 0.2, right: 0.2, ascent: 0.7, descent: 0.2 }),
+      outlineText: (value: string) => value ? `<path d="${value}"/>` : '' }
+    const svg = composeSvg(printed, assets, text, outlined)
+    expect(svg).toContain('clip-path="url(#b-text-clip-text-nombre)"')
+    expect(svg).toContain('<path d="Ana"/><path d="Luis"/>')
+    expect(svg).not.toContain('<text ')
+  })
+
   test('omits text and photo layers without overrides or with blank text', () => {
     const svg = composeSvg(template, assets, { 'text-nombre': { kind: 'text', text: '  ', fontId: 'lobster', colorId: 'blanco' } }, context)
     expect(svg).not.toContain('<text')

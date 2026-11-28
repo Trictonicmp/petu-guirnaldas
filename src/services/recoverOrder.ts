@@ -20,7 +20,7 @@ export async function recoverOrder(
   palettes: Palettes,
   supabaseUrl: string,
   preview: (url: string) => Promise<string | undefined> = loadPreview,
-): Promise<{ slots: LayeredSlot[]; photoUrls: (string | undefined)[]; missingPhotos: boolean }> {
+): Promise<{ slots: LayeredSlot[]; originalSlots: LayeredSlot[]; photoUrls: (string | undefined)[]; missingPhotos: boolean }> {
   if (!Array.isArray(input)) throw new Error('El pedido guardado no es válido.')
   const photoIds = new Map<string, string>()
   const photos = new Map<string, string>()
@@ -48,6 +48,7 @@ export async function recoverOrder(
     return { ...item, overrides }
   })
   const items = validateSubmittedOrder(converted, templates, palettes, photos)
+  const originalSlots = items.map((item) => ({ id: item.id, designId: item.templateId, overrides: item.overrides }))
   const previews = new Map<string, string | undefined>()
   for (const url of photoIds.keys()) previews.set(url, await preview(url))
   let missingPhotos = false
@@ -67,5 +68,5 @@ export async function recoverOrder(
     photoUrls.push(photoUrl)
     return { id: item.id, designId: item.templateId, overrides }
   })
-  return { slots, photoUrls, missingPhotos }
+  return { slots, originalSlots, photoUrls, missingPhotos }
 }

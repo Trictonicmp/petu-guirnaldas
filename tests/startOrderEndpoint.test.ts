@@ -46,6 +46,29 @@ test('rechaza captcha inválido y solicitudes inválidas sin abrir una sesión',
   expect(calls).toBe(1)
 })
 
+test('acepta tokens largos y sigue limitando el cuerpo de la solicitud', async () => {
+  const overhead = new TextEncoder().encode(JSON.stringify({ ...payload, captchaToken: '' })).length
+  for (const size of [3072, 9000, 16 * 1024 - overhead]) {
+    const token = 'a'.repeat(size)
+    let calls = 0
+    const handler = createHandler(async (_input, init) => {
+      calls++
+      if (calls === 1) {
+        if (!(init?.body instanceof URLSearchParams)) throw new Error('Solicitud de hCaptcha inválida.')
+        expect(init.body.get('response')).toBe(token)
+        return Response.json({ success: true })
+      }
+      return Response.json({ status: 'active', expiresAt: '2026-11-27T14:00:00Z' })
+    })
+    expect((await handler(makeRequest({ ...payload, captchaToken: token }))).status).toBe(200)
+    expect(calls).toBe(2)
+  }
+  let called = false
+  const handler = createHandler(async () => { called = true; return Response.json({}) })
+  expect((await handler(makeRequest({ ...payload, captchaToken: 'a'.repeat(16 * 1024 - overhead + 1) }))).status).toBe(413)
+  expect(called).toBe(false)
+})
+
 test('propaga el límite global y permite recuperar un pedido confirmado', async () => {
   for (const [result, status] of [
     [{ status: 'rate_limited' }, 429],
