@@ -45,7 +45,7 @@ export type LayerOverride =
   | { kind: 'color'; optionId: string }
   | { kind: 'pattern'; optionId: string }
   | { kind: 'text'; text: string; fontId: string; colorId: string; sizePt?: number }
-  | { kind: 'photo'; url: string; transform: PhotoTransform; aspect?: number; sourceWidth?: number }
+  | { kind: 'photo'; url: string; transform: PhotoTransform; aspect?: number; sourceWidth?: number; photoId?: string }
 
 export type Overrides = Record<string, LayerOverride>
 

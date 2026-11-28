@@ -1,17 +1,18 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import { FluentProvider, webLightTheme } from '@fluentui/react-components'
-import { RouterProvider } from '@tanstack/react-router'
-import { router } from './app/router'
-import { OnboardingProvider } from './components/onboarding/OnboardingProvider'
-import './styles.css'
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { FluentProvider } from "@fluentui/react-components";
+import { petuLightTheme } from "./themes/petuTheme";
+import { RouterProvider } from "@tanstack/react-router";
+import { router } from "./app/router";
+import { OnboardingProvider } from "./components/onboarding/OnboardingProvider";
+import "./styles.css";
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <FluentProvider theme={webLightTheme}>
+    <FluentProvider theme={petuLightTheme}>
       <OnboardingProvider>
         <RouterProvider router={router} />
       </OnboardingProvider>
     </FluentProvider>
   </React.StrictMode>,
-)
+);

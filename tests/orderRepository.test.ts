@@ -4,9 +4,11 @@ import {
   createSupabaseOrderRepository,
   MAX_PHOTO_BYTES,
   OrderError,
+  prepareOrderSlots,
   type OrderSlots,
   type SupabaseLike,
 } from '../src/services/orderRepository'
+import type { Template } from '../src/domain/template/types'
 
 const item = { id: 'a', templateId: 'esfera', version: 1, overrides: { 'color-aro': { kind: 'color' as const, optionId: 'dorado' } } }
 const slots = (): OrderSlots => [structuredClone(item), null, { ...structuredClone(item), id: 'b' }]
@@ -19,6 +21,28 @@ const code = async (promise: Promise<unknown>) => {
     return (error as OrderError).code
   }
 }
+
+test('prepara las diez posiciones con la versión de plantilla y valida sus opciones', () => {
+  const template: Template = {
+    id: 'esfera',
+    version: 3,
+    viewBox: '0 0 100 100',
+    layers: [{ id: 'color-aro', kind: 'color', z: 1, paletteId: 'marco' }],
+  }
+  const source = Array.from({ length: 10 }, (_, index) => ({
+    id: String(index),
+    designId: 'esfera',
+    overrides: { 'color-aro': { kind: 'color' as const, optionId: 'dorado' } },
+  }))
+  const result = prepareOrderSlots(source, { esfera: template }, { marco: ['dorado'] })
+  expect(result).toHaveLength(10)
+  expect(result[0]).toEqual({ id: '0', templateId: 'esfera', version: 3, overrides: source[0].overrides })
+  source[0].overrides['color-aro'].optionId = 'otro'
+  expect(result[0]?.overrides['color-aro']).toEqual({ kind: 'color', optionId: 'dorado' })
+  expect(() => prepareOrderSlots(source, { esfera: template }, { marco: ['dorado'] })).toThrow()
+  expect(() => prepareOrderSlots(source.slice(0, 9), { esfera: template }, { marco: ['dorado'] })).toThrow()
+  expect(() => prepareOrderSlots(source, {}, { marco: ['dorado'] })).toThrow()
+})
 
 describe('memory order repository', () => {
   test('round-trips an order without sharing references', async () => {

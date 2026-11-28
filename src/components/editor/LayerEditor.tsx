@@ -1,6 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   Button,
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogContent,
+  DialogSurface,
+  DialogTitle,
   Field,
   Input,
   Menu,
@@ -26,7 +32,6 @@ import {
   ChevronUpRegular,
   ColorRegular,
   DeleteRegular,
-  GridRegular,
   ImageRegular,
   MoreHorizontalRegular,
   TextFontRegular,
@@ -39,9 +44,13 @@ import { photoCoverSize, photoEffectiveDpi } from '../../domain/render/photoFram
 import { defaultRenderContext } from '../../domain/render/palettes'
 import { editorFonts, editorRenderContext, getBanderinPreviewUrl, printedTextIssue, renderBanderinSvg, type DesignImports } from '../../services/banderinPreview'
 import { prepareEditPhoto } from '../../services/photoImport'
+import { saveDraftPhoto } from '../../services/draftPhotos'
 import type { Overrides, PhotoLayer, PhotoTransform, Rect, TextLayer } from '../../domain/template/types'
-import { needsOptionalCustomization } from '../../domain/template/overrides'
+import { hasChangesFromDefaults, needsOptionalCustomization } from '../../domain/template/overrides'
+import { christmasText, commonText } from '../../config/collectionText'
+import { useOnboarding, useOnboardingTarget } from '../onboarding/OnboardingProvider'
 
+const copy = christmasText.editor
 const initialText: { text: string; fontId: string; colorId: string; sizePt?: number } = { text: '', fontId: 'thick', colorId: 'blanco' }
 const MIN_SCALE = 1
 const MAX_SCALE = 3
@@ -92,11 +101,12 @@ function optionLabel(id: string) {
   for (const [prefix, label] of [['mascota-', 'Mascota'], ['rayas-', 'Rayas'], ['liso-', 'Liso']]) {
     if (id.startsWith(prefix)) return `${label} ${(colorLabels[id.slice(prefix.length)] ?? id.slice(prefix.length)).toLowerCase()}`
   }
-  return id
+  const label = id.replace(/-/g, ' ')
+  return label.charAt(0).toUpperCase() + label.slice(1)
 }
 
-type SphereTab = 'design' | 'colors' | 'text' | 'photo'
-const tabLabels: Record<SphereTab, string> = { design: 'Diseño', colors: 'Colores', text: 'Texto', photo: 'Foto' }
+type SphereTab = 'colors' | 'text' | 'photo'
+const tabLabels: Record<SphereTab, string> = copy.tabs
 type Point = { x: number; y: number }
 type DragState = { pointerId: number; point: Point }
 type ResizeState = {
@@ -111,11 +121,11 @@ type SphereTabOption = { value: SphereTab; label: string; icon: React.ReactEleme
 
 const initialPhotoTransform: PhotoTransform = { x: 0, y: 0, scale: 1, rotation: 0 }
 const allSphereTabs: SphereTabOption[] = [
-  { value: 'design', label: 'Diseño', icon: <GridRegular /> },
-  { value: 'colors', label: 'Colores', icon: <ColorRegular /> },
-  { value: 'text', label: 'Texto', icon: <TextFontRegular /> },
-  { value: 'photo', label: 'Foto', icon: <ImageRegular /> },
+  { value: 'colors', label: copy.tabs.colors, icon: <ColorRegular /> },
+  { value: 'text', label: copy.tabs.text, icon: <TextFontRegular /> },
+  { value: 'photo', label: copy.tabs.photo, icon: <ImageRegular /> },
 ]
+const nextTutorialTab = { colors: 'text', text: 'photo', photo: 'finish' } as const
 
 const noPhotoArea: Rect = { x: 0, y: 0, width: 1, height: 1 }
 
@@ -161,18 +171,29 @@ type LayerEditorProps = {
 }
 
 export default function LayerEditor({ imports, designId, overrides, header, onDesignChange, onOverridesChange }: LayerEditorProps) {
+  const onboarding = useOnboarding()
+  const designTarget = useOnboardingTarget('design')
+  const colorsTarget = useOnboardingTarget('colors')
+  const textTarget = useOnboardingTarget('text')
+  const photoTarget = useOnboardingTarget('photo')
   const [photoError, setPhotoError] = useState('')
+  const [pendingDesign, setPendingDesign] = useState<string>()
   const design: DesignEntry = availableChristmasDesigns.find(({ id }) => id === designId) ?? availableChristmasDesigns[0]
   const imported = imports[design.id]
   const overridesRef = useRef(overrides)
   overridesRef.current = overrides
   const setOverrides = (update: (current: Overrides) => Overrides) => onOverridesChange(update(overridesRef.current))
-  const [activeTab, setActiveTab] = useState<SphereTab>('design')
+  const [step, setStep] = useState<'design' | 'customize'>('design')
+  const [activeTab, setActiveTab] = useState<SphereTab>('colors')
   const [toolbarOpen, setToolbarOpen] = useState(true)
   const [overflowTabs, setOverflowTabs] = useState<SphereTab[]>([])
   const tabRow = useRef<HTMLDivElement>(null)
   const tabElements = useRef(new Map<SphereTab, HTMLButtonElement>())
   const tabWidths = useRef(new Map<SphereTab, number>())
+  const designGrid = useRef<HTMLDivElement>(null)
+  const tabPanel = useRef<HTMLDivElement>(null)
+  const stepHeading = useRef<HTMLHeadingElement>(null)
+  const focusStep = useRef(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const drag = useRef<DragState | undefined>(undefined)
   const resize = useRef<ResizeState | undefined>(undefined)
@@ -185,22 +206,47 @@ export default function LayerEditor({ imports, designId, overrides, header, onDe
   const textNeedsCustomization = needsOptionalCustomization(textLayer, overrides)
   const photoNeedsCustomization = needsOptionalCustomization(photoLayer, overrides)
   const optionalHint = (value: SphereTab) =>
-    value === 'text' && textNeedsCustomization ? 'Puedes agregar texto; es opcional' :
-      value === 'photo' && photoNeedsCustomization ? 'Puedes agregar una foto; es opcional' : undefined
+    value === 'text' && textNeedsCustomization ? copy.optionalText :
+      value === 'photo' && photoNeedsCustomization ? copy.optionalPhoto : undefined
   const photoArea = photoLayer?.area ?? noPhotoArea
   const sphereTabs = useMemo(
     () => allSphereTabs.filter(({ value }) =>
-      value === 'design' ||
       (value === 'colors' && design.colorControls.length > 0) ||
       (value === 'text' && textLayer) ||
       (value === 'photo' && photoLayer)),
     [design, textLayer, photoLayer],
   )
   useEffect(() => {
-    if (!sphereTabs.some(({ value }) => value === activeTab)) setActiveTab('design')
+    if (!sphereTabs.some(({ value }) => value === activeTab) && sphereTabs[0]) setActiveTab(sphereTabs[0].value)
   }, [sphereTabs, activeTab])
 
+  useEffect(() => {
+    const tutorialTab = onboarding.step
+    if (step !== 'customize' || (tutorialTab !== 'colors' && tutorialTab !== 'text' && tutorialTab !== 'photo')) return
+    if (sphereTabs.some(({ value }) => value === tutorialTab)) setActiveTab(tutorialTab)
+    else onboarding.setStep(nextTutorialTab[tutorialTab])
+  }, [step, sphereTabs, onboarding.step, onboarding.setStep])
+
+  const selectTab = (tab: SphereTab) => {
+    setActiveTab(tab)
+    if (onboarding.step === 'colors' || onboarding.step === 'text' || onboarding.step === 'photo') {
+      onboarding.setStep(tab)
+    }
+  }
+
   useLayoutEffect(() => {
+    if (tabPanel.current) tabPanel.current.scrollTop = 0
+  }, [step, activeTab])
+
+  useLayoutEffect(() => {
+    if (!focusStep.current) return
+    focusStep.current = false
+    if (step === 'design') designGrid.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus()
+    else (tabElements.current.get(activeTab) ?? stepHeading.current)?.focus()
+  }, [step, activeTab])
+
+  useLayoutEffect(() => {
+    if (step === 'design') return
     const row = tabRow.current
     if (!row) return
 
@@ -244,7 +290,7 @@ export default function LayerEditor({ imports, designId, overrides, header, onDe
     for (const element of tabElements.current.values()) observer.observe(element)
     updateOverflow()
     return () => observer.disconnect()
-  }, [activeTab, sphereTabs, textNeedsCustomization, photoNeedsCustomization])
+  }, [step, activeTab, sphereTabs, textNeedsCustomization, photoNeedsCustomization])
 
   const [thumbnails, setThumbnails] = useState<Record<string, string>>({})
   const [thumbnailError, setThumbnailError] = useState('')
@@ -259,7 +305,7 @@ export default function LayerEditor({ imports, designId, overrides, header, onDe
         setThumbnailError('')
       }
     }).catch((error: unknown) => {
-      if (!cancelled) setThumbnailError(error instanceof Error ? error.message : 'No se pudieron generar las miniaturas.')
+      if (!cancelled) setThumbnailError(error instanceof Error ? error.message : copy.thumbnailError)
     })
     return () => { cancelled = true }
   }, [imports])
@@ -278,7 +324,7 @@ export default function LayerEditor({ imports, designId, overrides, header, onDe
     }).catch((error: unknown) => {
       if (!cancelled) {
         setPreviewUrl('')
-        setPreviewError(error instanceof Error ? error.message : 'No se pudo generar la vista previa.')
+        setPreviewError(error instanceof Error ? error.message : copy.previewError)
       }
     })
     return () => {
@@ -287,11 +333,14 @@ export default function LayerEditor({ imports, designId, overrides, header, onDe
     }
   }, [imported, overrides, design])
 
-  const [keyboardInset, setKeyboardInset] = useState(0)
+  const [viewportBounds, setViewportBounds] = useState<{ bottom: number; height?: number }>({ bottom: 0 })
   useEffect(() => {
     const viewport = window.visualViewport
     if (!viewport) return
-    const update = () => setKeyboardInset(Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop)))
+    const update = () => setViewportBounds({
+      bottom: Math.max(0, Math.round(document.documentElement.clientHeight - viewport.height - viewport.offsetTop)),
+      height: Math.round(viewport.height),
+    })
     update()
     viewport.addEventListener('resize', update)
     viewport.addEventListener('scroll', update)
@@ -325,7 +374,7 @@ export default function LayerEditor({ imports, designId, overrides, header, onDe
     void printedTextIssue(imported, overrides).then((issue) => {
       if (!cancelled) setPrintedNotice(issue ?? '')
     }).catch((error: unknown) => {
-      if (!cancelled) setPrintedNotice(error instanceof Error ? error.message : 'No se pudo comprobar la frase.')
+      if (!cancelled) setPrintedNotice(error instanceof Error ? error.message : copy.phraseError)
     })
     return () => { cancelled = true }
   }, [imported, overrides, textLayer])
@@ -356,17 +405,23 @@ export default function LayerEditor({ imports, designId, overrides, header, onDe
     setPhotoError('')
     if (!file) return
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setPhotoError('Elige una imagen JPG, PNG o WebP.')
+      setPhotoError(copy.invalidPhoto)
+      return
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      setPhotoError(copy.photoTooLarge)
       return
     }
     try {
       const prepared = await prepareEditPhoto(file)
+      const photoId = crypto.randomUUID()
+      await saveDraftPhoto(photoId, { original: file, previewUrl: prepared.url })
       setOverrides((current) => ({
         ...current,
-        [PHOTO_LAYER_ID]: { kind: 'photo', url: prepared.url, aspect: prepared.aspect, sourceWidth: prepared.originalWidth, transform: initialPhotoTransform },
+        [PHOTO_LAYER_ID]: { kind: 'photo', url: prepared.url, photoId, aspect: prepared.aspect, sourceWidth: prepared.originalWidth, transform: initialPhotoTransform },
       }))
-    } catch {
-      setPhotoError('No se pudo leer la foto. Prueba con un JPG o PNG.')
+    } catch (error: unknown) {
+      setPhotoError(error instanceof Error ? error.message : copy.photoReadError)
     }
   }
 
@@ -471,12 +526,12 @@ export default function LayerEditor({ imports, designId, overrides, header, onDe
       {header}
 
       {!imported ? (
-        <div className="sphere-loading"><Spinner label="Cargando plantilla..." /></div>
+        <div className="sphere-loading"><Spinner label={copy.loading} /></div>
       ) : (
         <>
           <section
             className={`sphere-preview-panel${photo?.kind === 'photo' ? ' has-photo' : ''}${toolbarOpen ? ' toolbar-open' : ' toolbar-closed'}`}
-            aria-label="Vista previa del banderín"
+            aria-label={copy.preview}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={(event) => finishPointer(event.pointerId)}
@@ -485,16 +540,16 @@ export default function LayerEditor({ imports, designId, overrides, header, onDe
             {previewError && <p className="form-error" role="alert">{previewError}</p>}
             {previewUrl && (
               <div className="sphere-canvas">
-                <img className="sphere-preview" src={previewUrl} alt={`Vista previa de ${design.name}`} draggable={false} />
+                <img className="sphere-preview" src={previewUrl} alt={copy.previewDesign(design.name)} draggable={false} />
                 {photo?.kind === 'photo' && (
-                  <div className="sphere-photo-selection" style={photoBoxStyle} aria-label="Encuadre de la foto">
+                  <div className="sphere-photo-selection" style={photoBoxStyle} aria-label={copy.photoFrame}>
                     {(['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const).map((handle) => (
                       <button
                         key={handle}
                         type="button"
                         className={`sphere-photo-handle sphere-photo-handle--${handle}`}
                         data-photo-handle={handle}
-                        aria-label={`Cambiar tamaño de foto, tirador ${handle}`}
+                        aria-label={copy.photoHandle(handle)}
                         onKeyDown={(event) => {
                           if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
                           event.preventDefault()
@@ -508,20 +563,36 @@ export default function LayerEditor({ imports, designId, overrides, header, onDe
             )}
           </section>
 
-          <section className={`sphere-toolbar-sheet${toolbarOpen ? ' is-open' : ' is-closed'}`} style={{ bottom: keyboardInset }} aria-label="Personalización">
+          <section className={`sphere-toolbar-sheet${toolbarOpen ? ' is-open' : ' is-closed'}`} style={{ bottom: viewportBounds.bottom, maxHeight: viewportBounds.height }} aria-label={copy.customization}>
             <Button
               className="sphere-sheet-handle"
               appearance="subtle"
               icon={toolbarOpen ? <ChevronDownRegular /> : <ChevronUpRegular />}
-              aria-label={toolbarOpen ? 'Contraer personalización' : 'Expandir personalización'}
-              onClick={() => setToolbarOpen((open) => !open)}
+              aria-label={toolbarOpen ? copy.collapse : copy.expand}
+              onClick={() => {
+                if (toolbarOpen) onboarding.dismiss()
+                setToolbarOpen((open) => !open)
+              }}
             />
-            <div className="sphere-tabs-row" ref={tabRow}>
+            <div className="sphere-step-heading" ref={step === 'design' ? designTarget : activeTab === 'colors' ? colorsTarget : activeTab === 'text' ? textTarget : photoTarget}>
+              <h2 ref={stepHeading} tabIndex={-1}>{step === 'design' ? copy.chooseDesign : copy.customizeDesign}</h2>
+              {step === 'customize' && (
+                <Button appearance="subtle" onClick={() => {
+                  setOverflowTabs([])
+                  focusStep.current = true
+                  setStep('design')
+                  if (onboarding.step === 'colors' || onboarding.step === 'text' || onboarding.step === 'photo' || onboarding.step === 'finish') {
+                    onboarding.setStep('design')
+                  }
+                }}>{copy.changeDesign}</Button>
+              )}
+            </div>
+            {step === 'customize' && sphereTabs.length > 0 && <div className="sphere-tabs-row" ref={tabRow}>
               <TabList
                 className="sphere-tabs"
                 selectedValue={activeTab}
                 onTabSelect={(_, data) => {
-                  if (data.value === 'design' || data.value === 'colors' || data.value === 'text' || data.value === 'photo') setActiveTab(data.value)
+                  if (data.value === 'colors' || data.value === 'text' || data.value === 'photo') selectTab(data.value)
                 }}
               >
                 {sphereTabs.map(({ value, label, icon }) => (
@@ -552,9 +623,9 @@ export default function LayerEditor({ imports, designId, overrides, header, onDe
                       appearance="subtle"
                       icon={<MoreHorizontalRegular />}
                       aria-label={overflowTabs.some(optionalHint)
-                        ? 'Más opciones de personalización; hay opciones opcionales sin completar'
-                        : 'Más opciones de personalización'}
-                      title={overflowTabs.some(optionalHint) ? 'Hay opciones opcionales sin completar' : undefined}
+                        ? copy.moreIncomplete
+                        : copy.more}
+                      title={overflowTabs.some(optionalHint) ? copy.incomplete : undefined}
                     >
                       {overflowTabs.some(optionalHint) && (
                         <WarningRegular aria-hidden="true" style={{ color: tokens.colorPaletteDarkOrangeForeground1 }} />
@@ -569,7 +640,7 @@ export default function LayerEditor({ imports, designId, overrides, header, onDe
                           icon={activeTab === value ? <CheckmarkRegular /> : undefined}
                           aria-label={optionalHint(value) ? `${label}. ${optionalHint(value)}` : label}
                           title={optionalHint(value)}
-                          onClick={() => setActiveTab(value)}
+                          onClick={() => selectTab(value)}
                         >
                           {label}
                           {optionalHint(value) && (
@@ -581,37 +652,66 @@ export default function LayerEditor({ imports, designId, overrides, header, onDe
                   </MenuPopover>
                 </Menu>
               )}
-            </div>
+            </div>}
 
-            <div className="sphere-tab-panel" role="tabpanel" aria-label={tabLabels[activeTab]}>
-              {optionalHint(activeTab) && (
+            <div className="sphere-tab-panel" ref={tabPanel} role={step === 'customize' && sphereTabs.length > 0 ? 'tabpanel' : 'region'} aria-label={step === 'design' ? copy.chooseDesign : sphereTabs.length ? tabLabels[activeTab] : copy.customizeDesign}>
+              {step === 'customize' && sphereTabs.length > 0 && optionalHint(activeTab) && (
                 <MessageBar intent="warning" role="note" style={{ marginBottom: 12 }}>
                   <MessageBarBody>{optionalHint(activeTab)}.</MessageBarBody>
                 </MessageBar>
               )}
-              {activeTab === 'text' ? (
+              {step === 'design' ? (
+                <div ref={designGrid} className="sphere-design-content" role="radiogroup" aria-label={copy.tabs.design}>
+                  {thumbnailError && <p className="form-error" role="alert">{thumbnailError}</p>}
+                  {availableChristmasDesigns.map((entry) => (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={entry.id === design.id}
+                      className={`sphere-design-card${entry.id === design.id ? ' is-selected' : ''}`}
+                      onClick={() => {
+                        if (entry.id !== design.id) {
+                          if (hasChangesFromDefaults(overrides, defaultOverrides(design))) {
+                            setPendingDesign(entry.id)
+                          } else {
+                            onDesignChange(entry.id)
+                            setTextNotice('')
+                            setPhotoError('')
+                          }
+                        }
+                      }}
+                    >
+                      {thumbnails[entry.id] && <img src={thumbnails[entry.id]} alt="" draggable={false} />}
+                      <span>{entry.name}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : sphereTabs.length === 0 ? (
+                <p>{copy.noCustomization}</p>
+              ) : activeTab === 'text' ? (
                 <div className="sphere-text-content">
                   <Field
-                    label="Texto del banderín"
-                    hint={textLayer?.printed ? `${countWords(textState.text)}/${textLayer.printed.maxWords} palabras` : `${textLength}/${textLayer?.maxLength ?? 20}`}
+                    label={copy.textLabel}
+                    hint={textLayer?.printed ? copy.words(countWords(textState.text), textLayer.printed.maxWords) : `${textLength}/${textLayer?.maxLength ?? 20}`}
                     validationState={(textLayer?.printed ? printedNotice : textNotice) ? 'warning' : 'none'}
                     validationMessage={(textLayer?.printed ? printedNotice : textNotice) || undefined}
                   >
                     {textLayer?.printed ? <Textarea
                       value={textState.text}
                       maxLength={textLayer.maxLength}
-                      placeholder="Escribe una frase"
+                      placeholder={copy.phrasePlaceholder}
                       rows={5}
                       onChange={(_, data) => setText({ text: data.value })}
                     /> : <Input
                       value={textState.text}
                       maxLength={textLayer?.maxLength}
-                      placeholder="Escribe un nombre"
+                      placeholder={copy.namePlaceholder}
                       autoComplete="off"
                       enterKeyHint="done"
                       onChange={(_, data) => {
                         if (textLayer && !textFitsMinSize(data.value, textLayer)) {
-                          setTextNotice('El texto es demasiado largo para este diseño.')
+                          setTextNotice(copy.textTooLong)
                           return
                         }
                         setTextNotice('')
@@ -620,28 +720,30 @@ export default function LayerEditor({ imports, designId, overrides, header, onDe
                     />}
                   </Field>
                   {textLayer?.printed && (
-                    <Field label="Tamaño de letra">
+                    <Field label={copy.textSize}>
                       <Select value={String(textState.sizePt ?? textLayer.printed.defaultSizePt)} onChange={(_, data) => setText({ sizePt: Number(data.value) })}>
                         {textLayer.printed.sizesPt.map((size) => <option key={size} value={size}>{size} pt</option>)}
                       </Select>
                     </Field>
                   )}
-                  <Field label="Fuente">
+                  <Field label={copy.font}>
                     <Select value={fontSelectValue} onChange={(_, data) => setText({ fontId: data.value })}>
                       {allowedFonts.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
                     </Select>
                   </Field>
                   <section className="sphere-palette">
-                    <h2>Color del texto</h2>
-                    <Toolbar aria-label="Colores del texto" size="small">
+                    <h2>{copy.textColor}</h2>
+                    <Toolbar className="sphere-swatch-list" aria-label={copy.textColors} size="small">
                       {(textLayer?.colorOptionIds ?? Object.keys(editorRenderContext.swatches[textLayer?.colorPaletteId ?? ''] ?? {})).map((id) => (
                         <ToolbarButton
                           key={id}
-                          aria-label={colorLabels[id] ?? id}
+                          className="sphere-swatch-button"
                           aria-pressed={textState.colorId === id}
-                          icon={<span className="sphere-swatch-icon" style={{ background: getSwatchColor(textLayer?.colorPaletteId ?? '', id) }} />}
+                          icon={<span aria-hidden="true" className="sphere-swatch-icon" style={{ background: getSwatchColor(textLayer?.colorPaletteId ?? '', id) }} />}
                           onClick={() => setText({ colorId: id })}
-                        />
+                        >
+                          {optionLabel(id)}
+                        </ToolbarButton>
                       ))}
                     </Toolbar>
                   </section>
@@ -655,45 +757,27 @@ export default function LayerEditor({ imports, designId, overrides, header, onDe
                     return (
                       <section className="sphere-palette" key={layerId}>
                         <h2>{label}</h2>
-                        <Toolbar aria-label={label} size="small">
+                        <Toolbar className="sphere-swatch-list" aria-label={label} size="small">
                           {(layer.optionIds ?? Object.keys((layer.kind === 'pattern' ? editorRenderContext.patterns : editorRenderContext.swatches)[layer.paletteId] ?? {})).map((id) => (
                             <ToolbarButton
                               key={id}
-                              aria-label={optionLabel(id)}
+                              className="sphere-swatch-button"
                               title={optionLabel(id)}
                               aria-pressed={current?.kind === layer.kind && current.optionId === id}
                               icon={<span
+                                aria-hidden="true"
                                 className="sphere-swatch-icon"
                                 style={getSwatchStyle(layer.paletteId, id)}
                               />}
                               onClick={() => setColor(layerId, id, layer.kind)}
-                            />
+                            >
+                              {optionLabel(id)}
+                            </ToolbarButton>
                           ))}
                         </Toolbar>
                       </section>
                     )
                   })}
-                </div>
-              ) : activeTab === 'design' ? (
-                <div className="sphere-design-content" role="radiogroup" aria-label="Diseño">
-                  {thumbnailError && <p className="form-error" role="alert">{thumbnailError}</p>}
-                  {availableChristmasDesigns.map((entry) => (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={entry.id === design.id}
-                      className={`sphere-design-card${entry.id === design.id ? ' is-selected' : ''}`}
-                      onClick={() => {
-                        onDesignChange(entry.id)
-                        setTextNotice('')
-                        setPhotoError('')
-                      }}
-                    >
-                      {thumbnails[entry.id] && <img src={thumbnails[entry.id]} alt="" draggable={false} />}
-                      <span>{entry.name}</span>
-                    </button>
-                  ))}
                 </div>
               ) : (
                 <div className="sphere-photo-content">
@@ -704,27 +788,27 @@ export default function LayerEditor({ imports, designId, overrides, header, onDe
                     accept="image/jpeg,image/png,image/webp"
                     onChange={(event) => void handlePhoto(event.currentTarget.files?.[0])}
                   />
-                  <Toolbar aria-label="Herramientas de foto">
+                  <Toolbar aria-label={copy.photoTools}>
                     <Button appearance="primary" icon={<ImageRegular />} onClick={() => fileInput.current?.click()}>
-                      {photo?.kind === 'photo' ? 'Reemplazar foto' : 'Subir foto'}
+                      {photo?.kind === 'photo' ? copy.replacePhoto : copy.uploadPhoto}
                     </Button>
                     {photo?.kind === 'photo' && (
                       <>
                         <Button appearance="subtle" icon={<ArrowResetRegular />} onClick={() => updatePhotoTransform(initialPhotoTransform)}>
-                          Restablecer encuadre
+                          {copy.resetPhoto}
                         </Button>
                         <Button appearance="subtle" icon={<DeleteRegular />} onClick={() => setOverrides((current) => {
                           const { [PHOTO_LAYER_ID]: _photo, ...rest } = current
                           return rest
                         })}>
-                          Quitar foto
+                          {copy.removePhoto}
                         </Button>
                       </>
                     )}
                   </Toolbar>
                   {photo?.kind === 'photo' && (
                     <div className="sphere-zoom-control">
-                      <label htmlFor="sphere-photo-zoom">Acercar foto: {Math.round(photoTransform.scale * 100)}%</label>
+                      <label htmlFor="sphere-photo-zoom">{copy.zoom(Math.round(photoTransform.scale * 100))}</label>
                       <input
                         id="sphere-photo-zoom"
                         type="range"
@@ -732,26 +816,56 @@ export default function LayerEditor({ imports, designId, overrides, header, onDe
                         max={MAX_SCALE}
                         step="0.05"
                         value={photoTransform.scale}
+                        style={{ '--zoom-progress': `${(photoTransform.scale - MIN_SCALE) / (MAX_SCALE - MIN_SCALE) * 100}%` } as React.CSSProperties}
                         onChange={(event) => updatePhotoTransform({ ...photoTransform, scale: Number(event.currentTarget.value) })}
                       />
-                      <p>Arrastra la foto para moverla y usa los tiradores del marco para ajustar su tamaño.</p>
+                      <p>{copy.photoInstructions}</p>
                     </div>
                   )}
                   {photoDpi !== undefined && (
                     <p className={photoDpi < 150 ? 'sphere-error' : 'sphere-hint'} role={photoDpi < 150 ? 'alert' : undefined}>
                       {photoDpi >= 250
-                        ? 'Calidad de impresión excelente.'
+                        ? copy.photoExcellent
                         : photoDpi >= 150
-                          ? 'Calidad aceptable. Una foto de mayor resolución se verá más nítida.'
-                          : 'La foto tiene poca resolución para este tamaño y podría verse borrosa al imprimir.'}
+                          ? copy.photoAcceptable
+                          : copy.photoPoor}
                     </p>
                   )}
-                  <p className="sphere-hint">JPG, PNG o WebP. La foto se recorta según la forma del diseño.</p>
+                  <p className="sphere-hint">{copy.photoHint}</p>
                   {photoError && <p className="sphere-error" role="alert">{photoError}</p>}
                 </div>
               )}
             </div>
+            {step === 'design' && (
+              <div className="sphere-step-actions">
+                <Button appearance="primary" size="large" onClick={() => {
+                  if (sphereTabs[0]) setActiveTab(sphereTabs[0].value)
+                  focusStep.current = true
+                  setStep('customize')
+                  if (onboarding.step === 'design') onboarding.setStep(sphereTabs[0]?.value ?? 'finish')
+                }}>
+                  {copy.startCustomization} <span aria-hidden="true">→</span>
+                </Button>
+              </div>
+            )}
           </section>
+          <Dialog open={pendingDesign !== undefined} onOpenChange={(_, data) => { if (!data.open) setPendingDesign(undefined) }}>
+            <DialogSurface>
+              <DialogBody>
+                <DialogTitle>{copy.changeDesignTitle}</DialogTitle>
+                <DialogContent>{copy.changeDesignDescription}</DialogContent>
+                <DialogActions>
+                  <Button autoFocus onClick={() => setPendingDesign(undefined)}>{commonText.cancel}</Button>
+                  <Button appearance="primary" onClick={() => {
+                    if (pendingDesign !== undefined) onDesignChange(pendingDesign)
+                    setPendingDesign(undefined)
+                    setTextNotice('')
+                    setPhotoError('')
+                  }}>{copy.changeDesignConfirm}</Button>
+                </DialogActions>
+              </DialogBody>
+            </DialogSurface>
+          </Dialog>
         </>
       )}
     </main>

@@ -4,3 +4,4 @@ dist/
 *.tsbuildinfo
 vite.config.js
 vite.config.d.tsnode_modules
+supabase/functions/complete-order/bundle.js

@@ -1,6 +1,9 @@
 import { countConfigured, MAX_LAYERED_BANDERINES, type LayeredSlot } from '../../domain/garland/layered'
 import type { DesignImports } from '../../services/banderinPreview'
 import BanderinPreviewImage from './BanderinPreviewImage'
+import { christmasText } from '../../config/collectionText'
+
+const text = christmasText.carousel
 
 type GarlandOverviewProps = {
   slots: LayeredSlot[]
@@ -10,9 +13,9 @@ type GarlandOverviewProps = {
 
 export default function GarlandOverview({ slots, imports, onSelectPosition }: GarlandOverviewProps) {
   return (
-    <section className="garland-overview" aria-label="Vista completa de la guirnalda">
+    <section className="garland-overview" aria-label={text.overview}>
       <div className="garland-overview-heading">
-        <h3>Vista completa</h3>
+        <h3>{text.overviewTitle}</h3>
         <span>{countConfigured(slots)} / {MAX_LAYERED_BANDERINES}</span>
       </div>
       <div className="garland-overview-viewport">
@@ -22,10 +25,10 @@ export default function GarlandOverview({ slots, imports, onSelectPosition }: Ga
             return (
               <button
                 type="button"
-                className="garland-overview-position"
+                className={`garland-overview-position${item ? ' is-configured' : ''}`}
                 key={index}
                 onClick={() => onSelectPosition(index)}
-                aria-label={`Ir a la posición ${index + 1}`}
+                aria-label={text.goToPosition(index + 1)}
               >
                 <span className="garland-overview-knot" aria-hidden="true" />
                 {item

@@ -33,6 +33,28 @@ export function needsOptionalCustomization(layer: TextLayer | PhotoLayer | undef
   return override?.kind !== 'photo' || !override.url.trim()
 }
 
+export function hasChangesFromDefaults(overrides: Overrides, defaults: Overrides): boolean {
+  const keys = new Set([...Object.keys(overrides), ...Object.keys(defaults)])
+  return [...keys].some((key) => {
+    const current = overrides[key]
+    const initial = defaults[key]
+    if (!current || !initial || current.kind !== initial.kind) return true
+    if (current.kind === 'text' && initial.kind === 'text') {
+      return current.text !== initial.text || current.fontId !== initial.fontId
+        || current.colorId !== initial.colorId || current.sizePt !== initial.sizePt
+    }
+    if (current.kind === 'photo' && initial.kind === 'photo') {
+      return current.url !== initial.url || current.aspect !== initial.aspect || current.sourceWidth !== initial.sourceWidth
+        || current.transform.x !== initial.transform.x || current.transform.y !== initial.transform.y
+        || current.transform.scale !== initial.transform.scale || current.transform.rotation !== initial.transform.rotation
+    }
+    if ((current.kind === 'color' || current.kind === 'pattern') && (initial.kind === 'color' || initial.kind === 'pattern')) {
+      return current.optionId !== initial.optionId
+    }
+    return false
+  })
+}
+
 export function validateOverrides(template: Template, overrides: Overrides, palettes: Palettes): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   const layers = new Map<string, Layer>(template.layers.map((layer) => [layer.id, layer]))

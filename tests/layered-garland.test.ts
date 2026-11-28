@@ -26,17 +26,17 @@ test('migra las fuentes retiradas a la fuente predeterminada de cada tipo de tex
 })
 
 test('la guirnalda se completa con 10 banderines', () => {
-  const slots = createEmptySlots().map((_, index) => ({ id: String(index), designId: 'navidad-pino', overrides: {} }))
+  const slots = createEmptySlots().map((_, index) => ({ id: String(index), designId: 'navidad-marco-huesito-foto', overrides: {} }))
   expect(isGarlandComplete(slots)).toBe(true)
   expect(countConfigured(createEmptySlots())).toBe(0)
 })
 
 test('el mensaje de WhatsApp lista diseño, texto y foto', () => {
   const slots = createEmptySlots()
-  slots[0] = { id: 'a', designId: 'navidad-pino', overrides: { 'text-nombre': { kind: 'text', text: ' Sofía ', fontId: 'thick', colorId: 'blanco' } } }
+  slots[0] = { id: 'a', designId: 'navidad-marco-huesito-foto', overrides: { 'text-nombre': { kind: 'text', text: ' Sofía ', fontId: 'thick', colorId: 'blanco' } } }
   slots[2] = { id: 'b', designId: 'navidad-esfera', overrides: { 'photo-foto': { kind: 'photo', url: 'blob:x', transform: { x: 0, y: 0, scale: 1, rotation: 0 } } } }
   expect(buildLayeredWhatsAppMessage('#123', slots)).toBe(
-    'Pedido: #123\nHola, diseñé esta guirnalda:\n\n1. Pino, texto: Sofía\n3. Esfera, con foto',
+    'Pedido: #123\nHola, diseñé esta guirnalda:\n\n1. Marco huesito foto, texto: Sofía\n3. Esfera, con foto',
   )
 })
 

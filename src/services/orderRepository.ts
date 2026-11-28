@@ -1,4 +1,7 @@
-import type { ConfiguredBanderin } from '../domain/template/types'
+import type { LayeredSlot } from '../domain/garland/layered'
+import { MAX_LAYERED_BANDERINES } from '../domain/garland/layered'
+import { validateOverrides } from '../domain/template/overrides'
+import type { ConfiguredBanderin, Palettes, Template } from '../domain/template/types'
 
 export type OrderSlots = (ConfiguredBanderin | null)[]
 
@@ -13,9 +16,29 @@ export type OrderRepository = {
 }
 
 export class OrderError extends Error {
-  constructor(public code: 'empty' | 'too-many-slots' | 'photo-type' | 'photo-size' | 'network', message: string) {
+  constructor(public code: 'empty' | 'too-many-slots' | 'invalid-order' | 'photo-type' | 'photo-size' | 'network', message: string) {
     super(message)
   }
+}
+
+export function prepareOrderSlots(
+  slots: LayeredSlot[],
+  templates: Readonly<Record<string, Template>>,
+  palettes: Palettes,
+): OrderSlots {
+  if (slots.length !== MAX_LAYERED_BANDERINES || slots.some((slot) => slot === null)) {
+    throw new OrderError('invalid-order', 'El pedido debe tener 10 posiciones configuradas.')
+  }
+  return slots.map((slot) => {
+    if (!slot) throw new OrderError('invalid-order', 'El pedido contiene una posición vacía.')
+    const template = templates[slot.designId]
+    if (!template || template.id !== slot.designId || !Number.isInteger(template.version) || template.version < 1) {
+      throw new OrderError('invalid-order', `No se encontró una versión válida del diseño ${slot.designId}.`)
+    }
+    const issues = validateOverrides(template, slot.overrides, palettes)
+    if (issues.length) throw new OrderError('invalid-order', `La configuración de ${slot.designId} no es válida: ${issues[0].message}`)
+    return { id: slot.id, templateId: template.id, version: template.version, overrides: structuredClone(slot.overrides) }
+  })
 }
 
 export function assertValidOrder(slots: OrderSlots) {

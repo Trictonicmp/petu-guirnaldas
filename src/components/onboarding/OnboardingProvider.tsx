@@ -17,10 +17,10 @@ import {
   TeachingPopoverSurface,
   TeachingPopoverTitle,
 } from '@fluentui/react-components'
-import { helpTopics } from '../../domain/help/helpTopics'
+import { christmasText } from '../../config/collectionText'
 import { useOnboardingStore } from '../../store/onboardingStore'
 
-export type OnboardingStep = 'intro' | 'add' | 'progress' | 'order'
+export type OnboardingStep = 'intro' | 'add' | 'design' | 'colors' | 'text' | 'photo' | 'finish' | 'actions' | 'progress' | 'order'
 
 type OnboardingContextValue = {
   step: OnboardingStep | null
@@ -33,24 +33,15 @@ type OnboardingContextValue = {
 
 const OnboardingContext = createContext<OnboardingContextValue | null>(null)
 
-const onboardingContent: Record<OnboardingStep, { title: string; description: string }> = {
-  intro: {
-    title: 'Crea tu guirnalda',
-    description: 'Vamos a crear tu guirnalda, banderín por banderín. Necesitas completar 10 posiciones.',
-  },
-  add: {
-    title: 'Agrega tu primer banderín',
-    description: 'Toca + en una posición vacía para abrir el editor. Ahí puedes cambiar el diseño, los colores, el texto y la foto. Desliza las tarjetas para recorrer las 10 posiciones.',
-  },
-  progress: {
-    title: 'Tu progreso',
-    description: helpTopics.find((topic) => topic.id === 'progress')!.description,
-  },
-  order: {
-    title: 'Envía tu diseño',
-    description: 'Con los 10 banderines listos, toca Continuar, ingresa tu número de pedido y envía tu diseño por WhatsApp.',
-  },
+const text = christmasText.tutorial
+const nextStep: Partial<Record<OnboardingStep, OnboardingStep>> = {
+  colors: 'text',
+  text: 'photo',
+  photo: 'finish',
+  actions: 'progress',
+  progress: 'order',
 }
+
 export function OnboardingProvider({ children }: PropsWithChildren) {
   const hasCompleted = useOnboardingStore((state) => state.hasCompleted)
   const setHasCompleted = useOnboardingStore((state) => state.setHasCompleted)
@@ -103,6 +94,7 @@ export function OnboardingProvider({ children }: PropsWithChildren) {
   }), [step, advanceTo, complete, dismiss, restart, targetRef])
 
   const target = step ? targets[step] : null
+  const positionAbove = step === 'design' || step === 'colors' || step === 'text' || step === 'photo' || step === 'actions'
 
   return (
     <OnboardingContext.Provider value={value}>
@@ -115,10 +107,10 @@ export function OnboardingProvider({ children }: PropsWithChildren) {
           withArrow
           positioning={{
             target,
-            position: 'below',
+            position: positionAbove ? 'above' : 'below',
             align: 'start',
             offset: 10,
-            fallbackPositions: ['above', 'above-start'],
+            fallbackPositions: positionAbove ? ['below', 'above-start'] : ['above', 'above-start'],
           }}
           onOpenChange={(event, data) => {
             if (!data.open && step && event.target instanceof Node && popoverSurfaceRef.current?.contains(event.target)) {
@@ -128,33 +120,33 @@ export function OnboardingProvider({ children }: PropsWithChildren) {
           }}
         >
           <TeachingPopoverSurface className="onboarding-surface" ref={popoverSurfaceRef}>
-            <TeachingPopoverHeader dismissButton={{ 'aria-label': 'Cerrar tutorial', title: 'Cerrar tutorial' }}>
-              Guía rápida
+            <TeachingPopoverHeader dismissButton={{ 'aria-label': text.close, title: text.close }}>
+              {text.heading}
             </TeachingPopoverHeader>
             <TeachingPopoverBody>
-              <TeachingPopoverTitle>{onboardingContent[step].title}</TeachingPopoverTitle>
-              <p>{onboardingContent[step].description}</p>
+              <TeachingPopoverTitle>{text.steps[step].title}</TeachingPopoverTitle>
+              <p>{text.steps[step].description}</p>
               <div className="onboarding-actions">
                 {step === 'intro' && (
                   <Button
                     appearance="primary"
                     onClick={() => advanceTo('add')}
                   >
-                    Comenzar
+                    {text.start}
                   </Button>
                 )}
-                {step === 'progress' && (
-                  <Button appearance="primary" onClick={() => advanceTo('order')}>
-                    Continuar
+                {nextStep[step] && (
+                  <Button appearance="primary" onClick={() => advanceTo(nextStep[step] ?? null)}>
+                    {text.continue}
                   </Button>
                 )}
                 {step === 'order' && (
                   <Button appearance="primary" onClick={complete}>
-                    Entendido
+                    {text.understood}
                   </Button>
                 )}
                 <Button appearance="secondary" onClick={complete}>
-                  Saltar tutorial
+                  {text.skip}
                 </Button>
               </div>
             </TeachingPopoverBody>

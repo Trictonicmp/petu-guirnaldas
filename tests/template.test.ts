@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { validateTemplate } from '../src/domain/template/manifest'
-import { needsOptionalCustomization, validateOverrides } from '../src/domain/template/overrides'
+import { hasChangesFromDefaults, needsOptionalCustomization, validateOverrides } from '../src/domain/template/overrides'
 import type { Overrides, Palettes, Template } from '../src/domain/template/types'
 
 const palettes: Palettes = {
@@ -28,6 +28,18 @@ const template = (): Template => ({
 const photo = { kind: 'photo' as const, url: 'https://example.com/a.jpg', transform: { x: 0, y: 0, scale: 1, rotation: 0 } }
 
 const codes = (issues: { code: string }[]) => issues.map((issue) => issue.code)
+
+test('detecta personalizaciones que se perderían al cambiar de diseño', () => {
+  const defaults: Overrides = {
+    'color-aro': { kind: 'color', optionId: 'dorado' },
+    'text-nombre': { kind: 'text', text: '', fontId: 'lobster', colorId: 'blanco' },
+  }
+  expect(hasChangesFromDefaults({ 'text-nombre': { ...defaults['text-nombre'] }, 'color-aro': { ...defaults['color-aro'] } }, defaults)).toBe(false)
+  expect(hasChangesFromDefaults({ ...defaults, 'color-aro': { kind: 'color', optionId: 'plateado' } }, defaults)).toBe(true)
+  expect(hasChangesFromDefaults({ ...defaults, 'text-nombre': { kind: 'text', text: 'Ana', fontId: 'lobster', colorId: 'blanco' } }, defaults)).toBe(true)
+  expect(hasChangesFromDefaults({ ...defaults, 'photo-principal': photo }, defaults)).toBe(true)
+  expect(hasChangesFromDefaults({ 'color-aro': defaults['color-aro'] }, defaults)).toBe(true)
+})
 
 describe('optional customization reminders', () => {
   const textLayer = template().layers.find((layer) => layer.kind === 'text')

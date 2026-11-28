@@ -1,4 +1,3 @@
-import { CHRISTMAS_PINE_SVG, CHRISTMAS_PINE_TEMPLATE_ID, importChristmasPine } from './christmasPine'
 import { CHRISTMAS_SPHERE_SVG, CHRISTMAS_SPHERE_TEMPLATE_ID, importChristmasSphere } from './christmasSphere'
 import { CHRISTMAS_BONE_SVG, CHRISTMAS_BONE_TEMPLATE_ID, importChristmasBone } from './christmasBone'
 import { designFromManifest, parseDesignManifest } from './designManifest'
@@ -47,21 +46,10 @@ export const christmasDesigns: DesignEntry[] = [
       { layerId: 'color-mono', label: 'Color del moño', defaultOptionId: 'rojo-metalico' },
     ],
   },
-  {
-    id: CHRISTMAS_PINE_TEMPLATE_ID,
-    name: 'Pino',
-    svgUrl: CHRISTMAS_PINE_SVG,
-    importSvg: importChristmasPine,
-    unitsPerMm: 1158.38 / 144.787,
-    colorControls: [
-      { layerId: 'color-pino', label: 'Color del pino', defaultOptionId: 'verde-pino' },
-      { layerId: 'color-estrella', label: 'Color de la estrella', defaultOptionId: 'dorado' },
-    ],
-  },
   ...generatedDesigns,
 ]
 
-// Los SVG anteriores fueron retirados temporalmente; se conservan sus nombres para borradores existentes.
+// La esfera anterior no está disponible, pero se conserva su nombre para borradores existentes.
 export const availableChristmasDesigns = [christmasDesigns[0], ...generatedDesigns]
 
 export function defaultOverrides(design: DesignEntry): Overrides {

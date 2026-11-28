@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { availableChristmasDesigns, defaultOverrides } from '../domain/content/designs'
-import { createEmptySlots, MAX_LAYERED_BANDERINES, withoutPhotos, type LayeredItem, type LayeredSlot } from '../domain/garland/layered'
+import { createEmptySlots, MAX_LAYERED_BANDERINES, type LayeredItem, type LayeredSlot } from '../domain/garland/layered'
 import type { LayerOverride, Overrides } from '../domain/template/types'
 
 const STORAGE_KEY = 'petu-garland-layers'
@@ -46,6 +46,7 @@ function isLayerOverride(value: unknown): value is LayerOverride {
       && isFiniteNumber(transform.rotation)
       && (value.aspect === undefined || isFiniteNumber(value.aspect))
       && (value.sourceWidth === undefined || isFiniteNumber(value.sourceWidth))
+      && (value.photoId === undefined || typeof value.photoId === 'string')
   }
   return false
 }
@@ -122,9 +123,15 @@ export const useLayeredGarlandStore = create<LayeredGarlandState>()(persist((set
   setOrderNumber: (orderNumber) => set({ orderNumber }),
 }), {
   name: STORAGE_KEY,
-  version: 2,
+  version: 3,
   partialize: ({ slots, orderNumber }) => ({
-    slots: slots.map((slot) => slot && { ...slot, overrides: withoutPhotos(slot.overrides) }),
+    slots: slots.map((slot) => slot && {
+      ...slot,
+      overrides: Object.fromEntries(Object.entries(slot.overrides).flatMap<[string, LayerOverride]>(([key, value]) => {
+        if (value.kind !== 'photo') return [[key, value]]
+        return value.photoId ? [[key, { ...value, url: `local:${value.photoId}` }]] : []
+      })),
+    }),
     orderNumber,
   }),
   migrate: migrateLayeredGarlandState,

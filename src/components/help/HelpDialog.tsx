@@ -7,7 +7,9 @@ import {
   DialogSurface,
   DialogTitle,
 } from '@fluentui/react-components'
-import { helpTopics } from '../../domain/help/helpTopics'
+import { christmasText } from '../../config/collectionText'
+
+const text = christmasText.helpDialog
 
 type HelpDialogProps = {
   open: boolean
@@ -20,10 +22,10 @@ export default function HelpDialog({ open, onClose, onReplayTutorial }: HelpDial
     <Dialog open={open} onOpenChange={(_, data) => { if (!data.open) onClose() }}>
       <DialogSurface className="help-surface">
         <DialogBody>
-          <DialogTitle>Ayuda</DialogTitle>
+          <DialogTitle>{text.title}</DialogTitle>
           <DialogContent>
             <div className="help-topics">
-              {helpTopics.map((topic) => (
+              {text.topics.map((topic) => (
                 <section key={topic.id} className="help-topic">
                   <h2>{topic.title}</h2>
                   <p>{topic.description}</p>
@@ -32,8 +34,8 @@ export default function HelpDialog({ open, onClose, onReplayTutorial }: HelpDial
             </div>
           </DialogContent>
           <DialogActions>
-            <Button appearance="secondary" onClick={onClose}>Cerrar</Button>
-            {onReplayTutorial && <Button appearance="primary" onClick={onReplayTutorial}>Ver tutorial nuevamente</Button>}
+            <Button appearance="secondary" onClick={onClose}>{text.close}</Button>
+            {onReplayTutorial && <Button appearance="primary" onClick={onReplayTutorial}>{text.replay}</Button>}
           </DialogActions>
         </DialogBody>
       </DialogSurface>

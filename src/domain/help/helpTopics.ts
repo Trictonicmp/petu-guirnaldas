@@ -12,13 +12,13 @@ export const helpTopics = [
     id: "add",
     title: "Agregar un banderín",
     description:
-      "Toca + en una posición vacía. Después elige la forma, el diseño y el color; algunos diseños permiten escribir un nombre.",
+      "Toca + en una posición vacía, elige un diseño y toca Personalizar diseño para ver sus opciones de colores, texto o foto.",
   },
   {
     id: "edit",
     title: "Editar un banderín",
     description:
-      "Toca cualquier banderín que ya hayas configurado para cambiar su forma, diseño, color o nombre.",
+      "Toca cualquier banderín configurado. Puedes elegir otro diseño o tocar Personalizar diseño para editar sus opciones. Al terminar, toca Listo para volver a la colección.",
   },
   {
     id: "duplicate",
@@ -30,7 +30,7 @@ export const helpTopics = [
     id: "delete",
     title: "Eliminar un banderín",
     description:
-      "Al editar un banderín puedes eliminarlo y dejar nuevamente esa posición disponible.",
+      "Toca el botón de eliminar en la tarjeta, o abre Opciones del banderín mientras lo editas. Confirma la eliminación para dejar esa posición disponible.",
   },
   {
     id: "carousel",
