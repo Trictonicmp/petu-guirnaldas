@@ -15,6 +15,20 @@ export const commonText = {
   previewEyebrow: "ASÍ VA QUEDANDO",
   progressLabel: (total: number, max: number) =>
     `${total} de ${max} posiciones configuradas`,
+  privacyNotice: {
+    title: "Cookies y uso de tus datos",
+    scrollHint: "Desliza para leer todo el aviso.",
+    browser:
+      "Guardamos tu diseño y, si agregas fotos, copias en este navegador para conservar tu borrador. También recordamos aquí que cerraste este aviso.",
+    captcha:
+      "Al preparar un pedido navideño se utiliza hCaptcha para prevenir abusos; este servicio puede usar cookies y tratar información de tu dispositivo.",
+    captchaLink: "Privacidad de hCaptcha",
+    order:
+      "Al enviar el pedido navideño, guardamos el diseño y las fotos originales en un servicio de alojamiento para preparar tu pedido. Quien tenga el enlace del pedido puede consultarlo; quien conozca la dirección de una foto puede verla.",
+    retention:
+      "Las imagenes subidas a esta aplicación son eliminadas una vez realizado tu pedido o en su defecto después de 20 días.",
+    close: "Entendido",
+  },
 } as const;
 
 const defaultCarouselText = {
@@ -155,7 +169,8 @@ export const christmasText = {
       },
       progress: {
         title: "Tu progreso",
-        description: "El contador muestra cuántos recuerdos has configurado de los 10 que necesitas.",
+        description:
+          "El contador muestra cuántos recuerdos has configurado de los 10 que necesitas.",
       },
       order: {
         title: "Envía tu diseño",
@@ -180,8 +195,10 @@ export const christmasText = {
   checking: "Espera a que se compruebe la guirnalda.",
   designLoadError: "No se pudo cargar los diseños.",
   textCheckError: "No se pudieron comprobar las frases.",
-  draftPhotoError: "No se pudieron recuperar las fotos del borrador. Revisa el almacenamiento del navegador e inténtalo de nuevo.",
-  draftPhotoMissing: "Una o más fotos ya no están disponibles en este navegador. Vuelve a agregarlas; el resto de tu colección se conservó.",
+  draftPhotoError:
+    "No se pudieron recuperar las fotos del borrador. Revisa el almacenamiento del navegador e inténtalo de nuevo.",
+  draftPhotoMissing:
+    "Una o más fotos ya no están disponibles en este navegador. Vuelve a agregarlas; el resto de tu colección se conservó.",
   retry: "Reintentar",
   textIssueAt: (position: number, issue: string) =>
     `Banderín ${position}: ${issue}`,
@@ -210,11 +227,13 @@ export const christmasText = {
   savingOrder: "Guardando pedido y fotos. No cierres esta ventana...",
   savedOrder: "Tu pedido está guardado. Abre WhatsApp para enviar el enlace.",
   orderLink: "Ver pedido guardado",
-  orderSubmitError: "No se pudo guardar el pedido. Tu borrador sigue aquí; inténtalo de nuevo.",
+  orderSubmitError:
+    "No se pudo guardar el pedido. Tu borrador sigue aquí; inténtalo de nuevo.",
   recoveredTitle: "Tu pedido",
   recoveredDescription: "Esta es una vista de solo lectura de tu guirnalda.",
   recoveredPhoto: "Abrir foto original",
-  recoveredMissingPhoto: "Una o más fotos ya no están disponibles. El resto del pedido se conserva.",
+  recoveredMissingPhoto:
+    "Una o más fotos ya no están disponibles. El resto del pedido se conserva.",
   recoveredError: "No se pudo abrir el pedido. Inténtalo de nuevo.",
   orderMessage: (order: string) => `Pedido: #${order}`,
   orderGreeting: "Hola, diseñé esta guirnalda:",

@@ -300,6 +300,13 @@ button { touch-action: manipulation; }
 .order-summary { margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--line); }
 .order-summary h3 { margin: 0 0 10px; font: 500 18px var(--font-app); }
 .order-summary pre { max-height: 180px; margin: 0; overflow: auto; color: #55584f; font: 12px/1.45 var(--font-app); white-space: pre-wrap; overflow-wrap: anywhere; }
+.privacy-notice { position: fixed; z-index: 30; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); width: min(440px, calc(100vw - 32px)); max-height: min(55dvh, calc(100dvh - 32px)); display: flex; flex-direction: column; border: 1px solid var(--petu-pink); border-radius: 16px; background: var(--colorNeutralBackground1); color: var(--colorNeutralForeground1); box-shadow: 0 4px 24px rgba(86, 32, 0, 0.18); }
+.privacy-notice-heading { flex-shrink: 0; padding: 16px 20px 8px; }
+.privacy-notice-heading h2 { margin: 0; font-size: 18px; }
+.privacy-notice-heading p { margin: 4px 0 0; font-size: 12px; }
+.privacy-notice-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px; }
+.privacy-notice-content p { margin: 0 0 10px; font-size: 13px; line-height: 1.45; }
+.privacy-notice-actions { display: flex; flex-shrink: 0; justify-content: flex-end; padding: 8px 20px 16px; }
 .help-surface { width: min(540px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); }
 .help-surface .fui-DialogBody { min-height: 0; }
 .help-surface .fui-DialogContent { min-height: 0; overflow-y: auto; }
