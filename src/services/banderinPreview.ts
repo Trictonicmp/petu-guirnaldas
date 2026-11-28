@@ -138,7 +138,9 @@ export async function renderProductionSvg(
   const svg = composeSvg(imported.template, imported.assets, overrides, {
     ...editorRenderContext, measureText, outlineText,
   }, scope)
-  return svg.replace('<svg ', `<svg width="${widthMm}mm" height="${heightMm}mm" `)
+  return svg
+    .replace('<svg ', `<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="${widthMm}mm" height="${heightMm}mm" `)
+    .replace(/<image\b[^>]*>/g, (image) => image.replace(/\shref="/g, ' xlink:href="'))
 }
 
 const previewCache = new Map<string, Promise<string>>()
