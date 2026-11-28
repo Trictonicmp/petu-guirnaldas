@@ -119,6 +119,7 @@ test('recupera una foto compartida sin modificar el pedido y avisa si expiró', 
   expect(calls).toBe(1)
   expect(result.photoUrls).toEqual(Array(10).fill(photoUrl))
   expect(result.slots[0]?.overrides['photo-foto']).toMatchObject({ url: 'data:image/png;base64,preview' })
+  expect(result.originalSlots[0]?.overrides['photo-foto']).toMatchObject({ url: photoUrl })
   expect(items[0].overrides['photo-foto'].url).toBe(photoUrl)
   const expired = await recoverOrder(items, templates, {}, settings.supabaseUrl, async () => undefined)
   expect(expired.missingPhotos).toBe(true)

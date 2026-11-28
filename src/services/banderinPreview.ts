@@ -2,6 +2,7 @@ import { availableChristmasDesigns, type DesignEntry } from '../domain/content/d
 import type { CorelImport } from '../domain/content/corel'
 import { composeSvg } from '../domain/render/compose'
 import { defaultRenderContext } from '../domain/render/palettes'
+import type { RenderContext } from '../domain/render/fills'
 import { countWords, layoutPrintedLayer } from '../domain/render/textLayout'
 import type { Overrides } from '../domain/template/types'
 import { embedFonts, type EmbeddedFont } from './fontEmbed'
@@ -116,6 +117,28 @@ export async function renderBanderinSvg(imported: CorelImport, overrides: Overri
     measureText,
   }, scope)
   return embedFonts(composed, embeddedFonts)
+}
+
+export async function renderProductionSvg(
+  imported: CorelImport,
+  overrides: Overrides,
+  scope: string,
+  outlineText: NonNullable<RenderContext['outlineText']>,
+): Promise<string> {
+  const { widthMm, heightMm } = imported.size
+  if (![widthMm, heightMm].every((value) => Number.isFinite(value) && value > 0)) {
+    throw new Error('El diseño no tiene medidas físicas válidas.')
+  }
+  const fontIds = imported.template.layers.flatMap((layer) => {
+    if (layer.kind !== 'text') return []
+    const override = overrides[layer.id]
+    return override?.kind === 'text' && override.text.trim() ? [override.fontId] : []
+  })
+  const measureText = await textMeasurement(fontIds)
+  const svg = composeSvg(imported.template, imported.assets, overrides, {
+    ...editorRenderContext, measureText, outlineText,
+  }, scope)
+  return svg.replace('<svg ', `<svg width="${widthMm}mm" height="${heightMm}mm" `)
 }
 
 const previewCache = new Map<string, Promise<string>>()

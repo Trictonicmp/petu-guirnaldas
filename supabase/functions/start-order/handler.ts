@@ -42,7 +42,7 @@ export function createStartOrderHandler(deps: Dependencies) {
     }
     let data: unknown
     try {
-      const bytes = await readBoundedBody(request, 4096)
+      const bytes = await readBoundedBody(request, 16 * 1024)
       data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
     } catch (error) {
       if (error instanceof BodyTooLarge) return json({ error: 'Solicitud demasiado grande.' }, 413)
@@ -53,7 +53,7 @@ export function createStartOrderHandler(deps: Dependencies) {
     if (!record(data) || Object.keys(data).some((key) => !['requestKey', 'sessionSecret', 'captchaToken'].includes(key)) ||
         typeof data.requestKey !== 'string' || !uuid.test(data.requestKey) ||
         typeof data.sessionSecret !== 'string' || !/^[0-9a-f]{64}$/.test(data.sessionSecret) ||
-        typeof data.captchaToken !== 'string' || !data.captchaToken || data.captchaToken.length > 2048) {
+        typeof data.captchaToken !== 'string' || !data.captchaToken) {
       return json({ error: 'Solicitud inválida.' }, 400)
     }
 

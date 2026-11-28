@@ -72,6 +72,12 @@ export function composeSvg(
       const layout = layoutPrintedLayer(template, layer, override.text, override.fontId, override.sizePt ?? layer.printed.defaultSizePt, context.measureText)
       const clipId = `${prefix}text-clip-${layer.id}`
       defs.push(`<clipPath id="${clipId}"><rect x="${layer.area.x}" y="${layer.area.y}" width="${layer.area.width}" height="${layer.area.height}"/></clipPath>`)
+      const outlineText = context.outlineText
+      if (outlineText) {
+        const paths = layout.lines.map(({ text, y }) => outlineText(text, override.fontId, layout.centerX, layout.centerY + y, layout.fontSize)).join('')
+        group(layer, `<g fill="${fill}">${paths}</g>`, ` clip-path="url(#${clipId})"`)
+        return
+      }
       const lines = layout.lines.map(({ text, y }) => `<tspan x="${precise(layout.centerX)}" y="${precise(layout.centerY + y)}">${escapeXml(text)}</tspan>`).join('')
       group(layer, `<text text-anchor="middle" xml:space="preserve" font-family="${family}" font-size="${precise(layout.fontSize)}" fill="${fill}">${lines}</text>`, ` clip-path="url(#${clipId})"`)
       return
@@ -93,12 +99,17 @@ export function composeSvg(
       const x = (rotated ? 0 : cx) + (left - right) * scale / 2
       const y = (rotated ? 0 : cy) + (ascent - descent) * scale / 2
       const transform = rotated ? ` transform="translate(${precise(cx)} ${precise(cy)}) rotate(${precise(layer.guideRotation ?? layer.rotation ?? 0)})"` : ''
+      if (context.outlineText) {
+        group(layer, `<g${transform} fill="${fill}">${context.outlineText(override.text, override.fontId, x, y, scale)}</g>`)
+        return
+      }
       group(layer, `<text x="${precise(x)}" y="${precise(y)}"${transform} text-anchor="middle" xml:space="preserve" font-family="${family}" font-size="${precise(scale)}" fill="${fill}">${escapeXml(override.text)}</text>`)
       return
     }
     const size = fitTextSize(override.text, layer.area)
     const cx = round(layer.area.x + layer.area.width / 2)
     const cy = round(layer.area.y + layer.area.height / 2)
+    if (context.outlineText) throw new Error(`Text layout not supported for production: "${layer.id}"`)
     group(layer, `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="${family}" font-size="${size}" fill="${fill}">${escapeXml(override.text)}</text>`)
   }
 
