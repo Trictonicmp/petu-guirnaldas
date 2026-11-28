@@ -427,3 +427,21 @@ body {
     linear-gradient(rgba(255, 203, 222, 0.35) 50%, transparent 50%);
   background-size: 28px 28px;
 }
+.order-view-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+.order-view-item {
+  padding: 1rem;
+  border: 1px solid #ded5ce;
+  border-radius: 0.75rem;
+}
+
+.order-view-preview {
+  display: block;
+  width: 100%;
+  height: 180px;
+  object-fit: contain;
+}

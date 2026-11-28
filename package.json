@@ -20,6 +20,7 @@
   "dependencies": {
     "@fluentui/react-components": "^9.68.0",
     "@fluentui/react-icons": "^2.0.312",
+    "@hcaptcha/react-hcaptcha": "^2.2.0",
     "@tanstack/react-router": "^1.170.41",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

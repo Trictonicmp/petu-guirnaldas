@@ -5,6 +5,7 @@ import CollectionLoading from '../components/CollectionLoading'
 
 const ChristmasPage = lazy(() => import('./GarlandPage'))
 const DayOfTheDeadPage = lazy(() => import('../legacy/app/App'))
+const OrderPage = lazy(() => import('./OrderPage'))
 
 type CollectionSearch = { p?: string; g?: string }
 
@@ -43,6 +44,12 @@ const collectionRoute = createRoute({
   component: CollectionPage,
 })
 
+const orderRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/$collectionSlug/pedido/$orderId',
+  component: () => <Suspense fallback={<Spinner label="Cargando pedido..." />}><OrderPage /></Suspense>,
+})
+
 function CollectionPage() {
   const { collectionSlug } = collectionRoute.useParams()
   if (collectionSlug !== 'navidad-2026' && collectionSlug !== 'dia-de-muertos-2026') return <CollectionUnavailable />
@@ -53,7 +60,7 @@ function CollectionPage() {
   )
 }
 
-export const router = createRouter({ routeTree: rootRoute.addChildren([indexRoute, collectionRoute]) })
+export const router = createRouter({ routeTree: rootRoute.addChildren([indexRoute, collectionRoute, orderRoute]) })
 
 declare module '@tanstack/react-router' {
   interface Register {

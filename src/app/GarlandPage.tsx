@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import HCaptcha from "@hcaptcha/react-hcaptcha";
 import {
   Badge,
   Button,
@@ -44,6 +45,10 @@ import {
 import { buildLayeredWhatsAppMessage } from "../services/garlandMessage";
 import { getWhatsAppUrl } from "../services/whatsapp";
 import { restoreDraftPhotos } from "../services/draftPhotos";
+import { prepareOrderSubmission } from "../services/prepareOrderSubmission";
+import { submitOrder } from "../services/submitOrder";
+import { editorRenderContext } from "../services/banderinPreview";
+import { toPalettes } from "../domain/render/fills";
 import { useLayeredGarlandStore } from "../store/layeredGarlandStore";
 import GarlandCarousel from "../components/garland/GarlandCarousel";
 import GarlandOverview from "../components/garland/GarlandOverview";
@@ -68,7 +73,6 @@ export default function App() {
   const setOverrides = useLayeredGarlandStore((state) => state.setOverrides);
   const duplicateItem = useLayeredGarlandStore((state) => state.duplicateItem);
   const removeItem = useLayeredGarlandStore((state) => state.removeItem);
-  const resetGarland = useLayeredGarlandStore((state) => state.resetGarland);
   const setOrderNumber = useLayeredGarlandStore(
     (state) => state.setOrderNumber,
   );
@@ -102,6 +106,12 @@ export default function App() {
   const editorOptionsFocusTarget = useRestoreFocusTarget();
   const [orderDialogOpen, setOrderDialogOpen] = useState(false);
   const [orderError, setOrderError] = useState("");
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [sending, setSending] = useState(false);
+  const [savedOrder, setSavedOrder] = useState<{ url: string; whatsapp: string }>();
+  const sendingRef = useRef(false);
+  const captchaRef = useRef<HCaptcha>(null);
+  const captchaSiteKey = import.meta.env.VITE_HCAPTCHA_SITE_KEY;
   const [helpOpen, setHelpOpen] = useState(false);
   const [scrollRequest, setScrollRequest] = useState<{
     index: number;
@@ -258,8 +268,13 @@ export default function App() {
     setDeleteTarget(undefined);
   };
 
-  const handleWhatsApp = (event: React.FormEvent<HTMLFormElement>) => {
+  useEffect(() => {
+    setSavedOrder(undefined);
+  }, [slots, orderNumber]);
+
+  const handleWhatsApp = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (sendingRef.current) return;
     if (!complete || textCheckPending || textIssue) {
       setOrderError(textIssue || text.checking);
       return;
@@ -268,14 +283,28 @@ export default function App() {
       setOrderError(commonText.orderRequired);
       return;
     }
-    window.open(
-      getWhatsAppUrl(buildLayeredWhatsAppMessage(orderNumber, slots)),
-      "_blank",
-      "noopener,noreferrer",
-    );
-    resetGarland();
-    setOrderDialogOpen(false);
+    if (!captchaToken || !imports) {
+      setOrderError(text.captchaPrompt);
+      return;
+    }
+    sendingRef.current = true;
+    setSending(true);
     setOrderError("");
+    try {
+      const templates = new Map(Object.entries(imports).map(([id, imported]) => [id, imported.template]));
+      const submission = await prepareOrderSubmission(slots, templates, toPalettes(editorRenderContext));
+      const id = await submitOrder(submission, orderNumber, captchaToken);
+      const url = new URL(`/navidad-2026/pedido/${id}`, window.location.origin).href;
+      const message = `${buildLayeredWhatsAppMessage(orderNumber, slots)}\n\nPedido guardado: ${url}`;
+      setSavedOrder({ url, whatsapp: getWhatsAppUrl(message) });
+    } catch (error) {
+      setOrderError(error instanceof Error ? `${text.orderSubmitError} ${error.message}` : text.orderSubmitError);
+    } finally {
+      setCaptchaToken("");
+      captchaRef.current?.resetCaptcha();
+      sendingRef.current = false;
+      setSending(false);
+    }
   };
 
   if (photoRestoreError) {
@@ -537,6 +566,7 @@ export default function App() {
       <Dialog
         open={orderDialogOpen}
         onOpenChange={(_, data) => {
+          if (sendingRef.current) return;
           setOrderDialogOpen(data.open);
           setOrderError("");
         }}
@@ -568,6 +598,8 @@ export default function App() {
                     id="order-number"
                     autoFocus
                     value={orderNumber}
+                    disabled={sending}
+                    maxLength={100}
                     placeholder={commonText.orderNumber}
                     onChange={(_, data) => {
                       setOrderNumber(data.value);
@@ -580,30 +612,54 @@ export default function App() {
                     {orderError}
                   </p>
                 )}
-                {slots.some((slot) => slot && Object.values(slot.overrides).some((override) => override.kind === "photo")) && (
-                  <p role="note">{text.photoNotIncluded}</p>
-                )}
                 <section className="order-summary">
                   <h3>{text.orderSummary}</h3>
                   <pre>
                     {buildLayeredWhatsAppMessage(orderNumber || "—", slots)}
                   </pre>
                 </section>
+                {savedOrder ? (
+                  <div role="status">
+                    <p>{text.savedOrder}</p>
+                    <a href={savedOrder.url} target="_blank" rel="noopener noreferrer">{text.orderLink}</a>
+                  </div>
+                ) : captchaSiteKey ? (
+                  <div>
+                    <p>{text.captchaPrompt}</p>
+                    <HCaptcha
+                      ref={captchaRef}
+                      sitekey={captchaSiteKey}
+                      languageOverride="es"
+                      sentry={false}
+                      onVerify={(token) => { setCaptchaToken(token); setOrderError(""); }}
+                      onExpire={() => setCaptchaToken("")}
+                      onError={() => { setCaptchaToken(""); setOrderError(text.captchaError); }}
+                    />
+                  </div>
+                ) : <p className="form-error" role="alert">{text.captchaMissing}</p>}
+                {sending && <p role="status">{text.savingOrder}</p>}
               </DialogContent>
               <DialogActions>
                 <Button
                   appearance="secondary"
+                  disabled={sending}
                   onClick={() => setOrderDialogOpen(false)}
                 >
                   {commonText.cancel}
                 </Button>
-                <Button
-                  appearance="primary"
-                  type="submit"
-                  disabled={!complete || textCheckPending || !!textIssue}
-                >
-                  {commonText.openWhatsApp}
-                </Button>
+                {savedOrder ? (
+                  <Button as="a" appearance="primary" href={savedOrder.whatsapp} target="_blank" rel="noopener noreferrer">
+                    {commonText.openWhatsApp}
+                  </Button>
+                ) : (
+                  <Button
+                    appearance="primary"
+                    type="submit"
+                    disabled={sending || !captchaToken || !complete || textCheckPending || !!textIssue}
+                  >
+                    {text.saveOrder}
+                  </Button>
+                )}
               </DialogActions>
             </DialogBody>
           </form>

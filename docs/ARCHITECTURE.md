@@ -26,8 +26,9 @@ flowchart LR
 | File | Role | Depends on |
 |---|---|---|
 | `main.tsx` | Entry. Providers: `FluentProvider`, `OnboardingProvider`, `RouterProvider`. | router, OnboardingProvider |
-| `app/router.tsx` | TanStack router: `/` redirige a `/navidad-2026`; enlaces antiguos `/?g=...` van a `/dia-de-muertos-2026`. Las rutas de colección cargan su editor de forma diferida; las desconocidas muestran indisponibilidad. `validateSearch` admite `p` y `g`. | GarlandPage, legacy/app/App |
-| `app/GarlandPage.tsx` | Página principal: vista completa, carrusel, editor, progreso y envío por WhatsApp. Restaura las fotos locales antes de permitir editar el borrador y avisa si faltan. El envío aún no guarda pedidos ni incluye fotos. | designs, banderinPreview, draftPhotos, garlandMessage, whatsapp, layeredGarlandStore, onboardingStore, GarlandCarousel, GarlandOverview, LayerEditor, HelpDialog, OnboardingProvider |
+| `app/router.tsx` | TanStack router: `/` redirige a `/navidad-2026`; enlaces antiguos `/?g=...` van a `/dia-de-muertos-2026`. Carga diferida de editores y de `/$collectionSlug/pedido/$orderId`; `validateSearch` admite `p` y `g`. | GarlandPage, OrderPage, legacy/app/App |
+| `app/GarlandPage.tsx` | Editor navideño y envío: restaura fotos locales, verifica hCaptcha, guarda el pedido y ofrece abrir WhatsApp con el enlace. Conserva el borrador ante errores y después de guardar. | designs, banderinPreview, draftPhotos, prepareOrderSubmission, submitOrder, garlandMessage, whatsapp, layeredGarlandStore, componentes |
+| `app/OrderPage.tsx` | Vista de pedido de solo lectura: carga y valida el pedido, muestra cada banderín y enlaces a originales, y avisa si hay fotos ausentes. No modifica el borrador del editor. | submitOrder, recoverOrder, banderinPreview, garlandMessage, BanderinPreviewImage |
 
 ### components/
 | Component | Role | Key deps |
@@ -103,15 +104,17 @@ La CLI no infiere decisiones comerciales. Admite un texto y una foto por diseño
 | `services/rasterize.ts` | `inlineExternalImages` (fotos → data URL, requiere CORS), `rasterizeSvgInBrowser` (SVG→canvas→PNG Blob), tipos `Rasterizer`/`DataUrlFetcher` | — |
 | `services/previewService.ts` | `createPreviewService(deps)` → `getPreviewUrl/getCachedUrl/clear`; compone SVG, incrusta fotos, rasteriza, cachea por `hashConfiguration + tamaño`, revoca object URLs al expulsar; `previewKey` | domain/render, domain/template, rasterize, previewCache |
 | `services/orderRepository.ts` | Interfaz `OrderRepository` (`saveOrder`, `loadOrder`, `uploadPhoto`), `prepareOrderSlots` convierte diez posiciones y valida sus overrides contra las versiones de plantilla; `OrderError`, validaciones (máx. 10 slots, foto jpeg/png/webp ≤3 MB), `createSupabaseOrderRepository(client)` (RPC `create_order`/`get_order`, bucket `photos`, ruta `<uuid>.<ext>` sin upsert) y `createMemoryOrderRepository()` para pruebas. La UI no debe importar Supabase directamente; el envío aún no usa este repositorio. | domain/garland, domain/template |
-| `services/prepareOrderSubmission.ts` | Prepara y valida diez posiciones y carga una sola vez cada foto original local de hasta 15 MB. No realiza envíos ni está conectado a la UI. | domain/order, draftPhotos |
+| `services/prepareOrderSubmission.ts` | Prepara y valida diez posiciones y carga una sola vez cada foto original local de hasta 15 MiB. | domain/order, draftPhotos |
+| `services/submitOrder.ts` | Cliente de Edge Functions: guarda credenciales por huella del contenido en localStorage, inicia con hCaptcha, sube fotos y confirma; recupera un pedido confirmado en reintentos. También consulta pedidos por ID. | prepareOrderSubmission |
+| `services/recoverOrder.ts` | Valida el pedido y las URLs del bucket contra el catálogo actual, carga una vista de edición por foto distinta y omite fotos ausentes con aviso; mantiene las URLs originales para abrirlas. | domain/order, photoImport |
 
 ### supabase/migrations/
 `orders` con RLS y **sin permisos directos** para `anon`; escritura solo con `create_order(jsonb)` (valida forma, máx. 10 slots, 100 KB, URLs de foto solo del bucket) y lectura solo con `get_order(id)`. Bucket `photos` público de lectura, subida anónima solo `INSERT` con nombre `<uuid>.<jpg|png|webp>`, 3 MB. Pedidos de solo lectura (no hay update).
 
-La migración `20261127000000_order_submission.sql` prepara `save_validated_order` para un servidor privilegiado con idempotencia; el usuario confirmó que la función y el índice existen en su proyecto. Las migraciones posteriores `20261127010000_submission_sessions.sql`, `20261127020000_submission_photos.sql` y `20261127030000_photo_cleanup.sql` añaden sesiones, fotos en el bucket público `order-photos` y coordinación de limpieza; aún no se han aplicado. Las operaciones sensibles se reservan al rol de servicio. No se retiran los permisos anteriores: siguen permitiendo escrituras anónimas sin hCaptcha y deben revisarse cuando el reemplazo esté integrado y se acuerde su aplicación.
+La migración `20261127000000_order_submission.sql` prepara `save_validated_order` para un servidor privilegiado con idempotencia. Las migraciones posteriores `20261127010000_submission_sessions.sql`, `20261127020000_submission_photos.sql` y `20261127030000_photo_cleanup.sql` añaden sesiones, fotos en el bucket público `order-photos` y coordinación de limpieza. El usuario indicó que la configuración remota de Supabase quedó lista; falta una prueba real del flujo integrado. Las operaciones sensibles se reservan al rol de servicio. No se retiran los permisos anteriores: siguen permitiendo escrituras anónimas sin hCaptcha y deben revisarse cuando el reemplazo esté integrado y se acuerde su aplicación.
 
 ### supabase/functions/
-`_shared/hcaptcha.ts` verifica tokens contra hCaptcha; `_shared/photoValidation.ts` comprueba tamaño (hasta 15 MiB), tipo y firma de las fotos, pero no verifica que la imagen esté completa ni que pueda decodificarse. `_shared/boundedBody.ts` limita la lectura de solicitudes y `_shared/submission.ts` comparte autenticación y llamadas RPC. Ninguna función está desplegada ni conectada a la UI.
+`_shared/hcaptcha.ts` verifica tokens contra hCaptcha; `_shared/photoValidation.ts` comprueba tamaño (hasta 15 MiB), tipo y firma de las fotos, pero no verifica que la imagen esté completa ni que pueda decodificarse. `_shared/boundedBody.ts` limita la lectura de solicitudes y `_shared/submission.ts` comparte autenticación y llamadas RPC. El usuario indicó que Supabase quedó listo; la integración aún requiere validación real.
 
 | Función | Contrato |
 |---|---|
@@ -121,9 +124,11 @@ La migración `20261127000000_order_submission.sql` prepara `save_validated_orde
 | `get-order` | `GET` con `id` en la URL: consulta el RPC público y devuelve `{items}`. El identificador es el enlace de acceso; las fotos del bucket son públicas para quien conozca su URL. |
 | `cleanup-order-photos` | `POST` de servidor con `x-cleanup-secret`: reclama hasta 20 sesiones, elimina objetos por Storage API y confirma cada limpieza. Los pedidos conservan sus datos, pero sus fotos se eliminan a partir de los 20 días; sesiones incompletas vencidas también se limpian. La ejecución debe programarse y supervisarse externamente; todavía no está configurada. |
 
-El cliente debe conservar la clave y el secreto para los reintentos, utilizar un nuevo envío cuando cambie el contenido y mantener el borrador ante errores. Cada sesión activa dura dos horas y puede recuperarse con un nuevo token de hCaptcha antes de que comience su limpieza. Las cargas son completas, no reanudables: falta probar archivos de 15 MiB en Supabase y redes móviles. El límite global de Storage del proyecto también debe permitir ese tamaño.
+El cliente conserva la clave y el secreto en localStorage para reintentos del mismo contenido; al cambiar el pedido utiliza un nuevo envío. No borra el borrador al guardar ni ante errores. Cada sesión activa dura dos horas y puede recuperarse con un nuevo token de hCaptcha antes de que comience su limpieza. Las cargas son completas, no reanudables: falta probar archivos de 15 MiB en Supabase y redes móviles. El límite global de Storage del proyecto también debe permitir ese tamaño.
 
 Configuración de Edge Functions: `SUPABASE_URL`, `SUPABASE_ANON_KEY` (lectura), `SUPABASE_SERVICE_ROLE_KEY` (escritura), `APP_ORIGIN` (origen exacto), `HCAPTCHA_SECRET`, `HCAPTCHA_SITE_KEY`, `ORDER_SESSIONS_PER_HOUR` (1–10000), `ORDER_PHOTO_ATTEMPTS` (10–500 por sesión) y `ORDER_CLEANUP_SECRET` (64 caracteres hexadecimales minúsculos). Las claves privilegiadas y secretos solo se configuran en Supabase, nunca en variables `VITE_`. La función de limpieza necesita un programador protegido, por ejemplo Supabase Cron y Vault, que invoque su endpoint con el secreto; no basta con desplegarla.
+
+Para compilar el frontend se requieren las variables públicas `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` y `VITE_HCAPTCHA_SITE_KEY` en Vercel; la sitekey debe corresponder a la verificada por el backend. `APP_ORIGIN` debe coincidir con el origen exacto del frontend, por lo que localhost y las URLs de preview no funcionan con el origen de producción. `vercel.json` reenvía las rutas de la aplicación a `index.html` para que los enlaces de pedidos abran directamente.
 
 `bun run backend:catalog` genera el catálogo del backend desde los diseños y SVG actuales; `bun run backend:catalog:check` detecta divergencias. `bun run backend:bundle` verifica el catálogo y genera el `bundle.js` ignorado por Git que `supabase/config.toml` usa para `complete-order`. Hay que generar el bundle antes de desplegar y volver a generar el catálogo al cambiar diseños. Aún no se conservan plantillas ni SVG históricos para reconstruir pedidos antiguos tras cambios de catálogo.
 
@@ -131,7 +136,8 @@ Configuración de Edge Functions: `SUPABASE_URL`, `SUPABASE_ANON_KEY` (lectura),
 - **Edit slot:** Carousel/Overview `onSelectPosition` → `GarlandPage` (`addItem` si está vacía) → overlay `LayerEditor` → `layeredGarlandStore.setDesign/setOverrides`; las miniaturas se regeneran vía `getBanderinPreviewUrl`.
 - **Eliminar posición:** El carrusel o el menú del editor solicitan confirmación en `GarlandPage`; al confirmar se elimina la posición y el foco vuelve a su tarjeta vacía.
 - **Render:** `banderinPreview` → `composeSvg` + `embedFonts` → object URL de SVG.
-- **Enviar:** `GarlandPage` (10 completos) → número de pedido → `buildLayeredWhatsAppMessage` → `getWhatsAppUrl`. Las fotos aún no viajan (pendiente E4).
+- **Enviar:** `GarlandPage` (10 completos y hCaptcha) → `prepareOrderSubmission` → `submitOrder` (sesión, fotos y confirmación) → enlace de pedido → `buildLayeredWhatsAppMessage` → `getWhatsAppUrl`. Se ofrece WhatsApp mediante un segundo clic y se conserva el borrador.
+- **Consultar:** enlace `/<slug>/pedido/<id>` → `OrderPage` → `get-order` y `recoverOrder` → vista de solo lectura. El catálogo histórico todavía no está disponible; una versión desconocida se rechaza.
 - **Persisted-state change:** bump `version` in `layeredGarlandStore` and add a `migrate`.
 
 ## Tests
