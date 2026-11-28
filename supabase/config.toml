@@ -13,3 +13,6 @@ entrypoint = "./functions/complete-order/bundle.js"
 
 [functions.cleanup-order-photos]
 verify_jwt = false
+
+[functions.photo-reminders]
+verify_jwt = false
