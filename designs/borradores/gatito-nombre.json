@@ -1,0 +1,60 @@
+{
+  "id": "gatito-nombre",
+  "nombre": "Gatito nombre",
+  "svg": "gatito-nombre.svg",
+  "version": 1,
+  "ancho_mm": 138.794,
+  "viewbox_ancho": 1973.43,
+  "capas": [
+    {
+      "origen": "base",
+      "tipo": "color",
+      "etiqueta": "Color de la base",
+      "paleta": "color-gatito",
+      "opciones": [
+        "rosa-pastel",
+        "dorado",
+        "rojo-metalico",
+        "plateado",
+        "verde-metalico",
+        "rojo-navidad",
+        "verde-musgo"
+      ],
+      "predeterminado": "rosa-pastel"
+    },
+    {
+      "origen": "color",
+      "tipo": "fijo"
+    },
+    {
+      "origen": "area-texto",
+      "tipo": "texto",
+      "maximo_caracteres": 12,
+      "fuentes": [
+        "writing-christmas",
+        "thick",
+        "mama",
+        "holiday-seasons",
+        "christmas",
+        "andryan"
+      ],
+      "fuente_predeterminada": "thick",
+      "paleta_color": "texto-gatito",
+      "colores_permitidos": [
+        "blanco",
+        "rojo-navidad",
+        "verde-pino",
+        "dorado",
+        "plateado",
+        "verde-metalico",
+        "rojo-metalico",
+        "rosa-pastel"
+      ],
+      "color_predeterminado": "rosa-pastel"
+    },
+    {
+      "origen": "ojillo",
+      "tipo": "fijo"
+    }
+  ]
+}

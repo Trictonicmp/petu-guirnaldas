@@ -1,0 +1,33 @@
+{
+  "id": "corazon-foto-cottage",
+  "nombre": "Corazón foto cottage",
+  "svg": "corazon-foto-cottage.svg",
+  "version": 1,
+  "ancho_mm": 132.097,
+  "viewbox_ancho": 3655.65,
+  "capas": [
+    {
+      "origen": "base-patron-mascota",
+      "tipo": "patron",
+      "etiqueta": "Color del patrón",
+      "paleta": "mascota-mini",
+      "predeterminado": "rosa-pastel"
+    },
+    {
+      "origen": "area-foto",
+      "tipo": "foto",
+      "mascara": "vectorial"
+    },
+    {
+      "origen": "marco",
+      "tipo": "color",
+      "etiqueta": "Color del marco",
+      "paleta": "marco-corazon-foto",
+      "predeterminado": "rosa-pastel"
+    },
+    {
+      "origen": "ojillo",
+      "tipo": "fijo"
+    }
+  ]
+}

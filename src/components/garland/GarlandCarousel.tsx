@@ -1,34 +1,37 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { AddRegular, CopyRegular } from '@fluentui/react-icons'
-import { ChevronLeftRegular, ChevronRightRegular } from '@fluentui/react-icons'
-import { colors } from '../../domain/colors/colors'
-import { getDesign } from '../../domain/designs/designs'
-import { MAX_BANDERINES } from '../../domain/garland/types'
-import type { GarlandSlot } from '../../domain/garland/types'
-import { useOnboarding, useOnboardingTarget } from '../onboarding/OnboardingProvider'
-import BanderinRenderer from '../banderin/BanderinRenderer'
+import { useEffect, useRef, useState } from 'react'
+import { AddRegular, ChevronLeftRegular, ChevronRightRegular, CopyRegular, DeleteRegular } from '@fluentui/react-icons'
+import { christmasDesigns } from '../../domain/content/designs'
+import { MAX_LAYERED_BANDERINES, type LayeredSlot } from '../../domain/garland/layered'
+import type { DesignImports } from '../../services/banderinPreview'
+import BanderinPreviewImage from './BanderinPreviewImage'
+import { christmasText } from '../../config/collectionText'
+
+const text = christmasText.carousel
 
 type GarlandCarouselProps = {
-  items: GarlandSlot[]
+  slots: LayeredSlot[]
+  imports: DesignImports
   onSelectPosition: (index: number) => void
   onDuplicatePosition: (index: number) => number | undefined
+  onRemovePosition: (index: number) => void
   scrollRequest?: { index: number; id: number } | null
+  focusRequest?: { index: number; id: number; target: 'card' | 'delete' } | null
 }
 
-export default function GarlandCarousel({ items, onSelectPosition, onDuplicatePosition, scrollRequest }: GarlandCarouselProps) {
+export default function GarlandCarousel({ slots, imports, onSelectPosition, onDuplicatePosition, onRemovePosition, scrollRequest, focusRequest }: GarlandCarouselProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
   const [activeIndex, setActiveIndex] = useState(0)
   const [duplicateNotice, setDuplicateNotice] = useState('')
-  const onboarding = useOnboarding()
-  const addTargetRef = useOnboardingTarget('add')
-  const carouselTargetRef = useOnboardingTarget('carousel')
-  const duplicateTargetRef = useOnboardingTarget('duplicate')
-  const firstEmptyIndex = items.findIndex((item) => item === null)
-  const firstConfiguredIndex = items.findIndex((item) => item !== null)
-  const setViewportRef = useCallback((element: HTMLDivElement | null) => {
-    viewportRef.current = element
-    carouselTargetRef(element)
-  }, [carouselTargetRef])
+  const [handledRequest, setHandledRequest] = useState(scrollRequest?.id)
+
+  useEffect(() => {
+    if (!focusRequest) return
+    const frame = requestAnimationFrame(() => {
+      const card = viewportRef.current?.querySelectorAll<HTMLElement>('.garland-slot-wrap')[focusRequest.index]
+      card?.querySelector<HTMLButtonElement>(focusRequest.target === 'card' ? '.garland-slot-card' : '.garland-slot-delete')?.focus()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [focusRequest])
 
   const goToPosition = (index: number) => {
     const viewport = viewportRef.current
@@ -38,13 +41,12 @@ export default function GarlandCarousel({ items, onSelectPosition, onDuplicatePo
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     viewport.scrollTo({ left: targetLeft, behavior: reduceMotion ? 'instant' : 'smooth' })
     setActiveIndex(index)
-    if (index > 0 && onboarding.step === 'carousel') onboarding.setStep('progress')
   }
 
-  useEffect(() => {
-    if (scrollRequest) goToPosition(scrollRequest.index)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scrollRequest])
+  if (scrollRequest && scrollRequest.id !== handledRequest) {
+    setHandledRequest(scrollRequest.id)
+    queueMicrotask(() => goToPosition(scrollRequest.index))
+  }
 
   const handleScroll = () => {
     const viewport = viewportRef.current
@@ -61,103 +63,97 @@ export default function GarlandCarousel({ items, onSelectPosition, onDuplicatePo
       }
     })
     setActiveIndex(closestIndex)
-    if (closestIndex > 0 && onboarding.step === 'carousel') onboarding.setStep('progress')
   }
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
-    if (event.key === 'ArrowRight') {
-      event.preventDefault()
-      event.stopPropagation()
-      goToPosition(Math.min(activeIndex + 1, MAX_BANDERINES - 1))
-    } else if (event.key === 'ArrowLeft') {
-      event.preventDefault()
-      event.stopPropagation()
-      goToPosition(Math.max(activeIndex - 1, 0))
-    } else if (event.key === 'Home') {
-      event.preventDefault()
-      event.stopPropagation()
-      goToPosition(0)
-    } else if (event.key === 'End') {
-      event.preventDefault()
-      event.stopPropagation()
-      goToPosition(MAX_BANDERINES - 1)
+    const targets: Record<string, number> = {
+      ArrowRight: Math.min(activeIndex + 1, MAX_LAYERED_BANDERINES - 1),
+      ArrowLeft: Math.max(activeIndex - 1, 0),
+      Home: 0,
+      End: MAX_LAYERED_BANDERINES - 1,
     }
+    const target = targets[event.key]
+    if (target === undefined) return
+    event.preventDefault()
+    event.stopPropagation()
+    goToPosition(target)
   }
 
   return (
     <div className="garland-carousel-shell">
       <div
         className="garland-carousel"
-        ref={setViewportRef}
+        ref={viewportRef}
         role="region"
         aria-roledescription="carrusel"
-        aria-label="Posiciones de la guirnalda"
+        aria-label={text.positions}
         tabIndex={0}
         onScroll={handleScroll}
         onKeyDownCapture={handleKeyDown}
       >
-      <div className="garland-carousel-track">
-        {Array.from({ length: MAX_BANDERINES }, (_, index) => {
-          const item = items[index] ?? null
-          const design = item ? getDesign(item.designId) : undefined
-          const color = item ? colors.find((candidate) => candidate.id === item.colorId) : undefined
-          const position = String(index + 1).padStart(2, '0')
-
-          return (
-            <div className="garland-slot-wrap" key={index}>
-              <button
-                type="button"
-                className={`garland-slot-card ${item ? 'is-configured' : 'is-empty'}`}
-                onClick={() => onSelectPosition(index)}
-                onFocus={() => setActiveIndex(index)}
-                onKeyDown={handleKeyDown}
-                ref={index === firstEmptyIndex ? addTargetRef : undefined}
-                aria-label={item
-                  ? `Editar posición ${index + 1}: ${design?.name ?? item.designId}${item.customization?.name ? ` ${item.customization.name}` : ''}`
-                  : `Agregar banderín a la posición ${index + 1}`}
-                aria-current={activeIndex === index ? 'step' : undefined}
-                aria-roledescription="diapositiva"
-                aria-posinset={index + 1}
-                aria-setsize={MAX_BANDERINES}
-              >
-                <span className="garland-slot-number">{position}</span>
-                {item && color
-                  ? <BanderinRenderer item={item} color={color.value} index={index} className="garland-slot-art" />
-                  : <span className="garland-slot-add"><AddRegular /><span>Agregar</span></span>}
-              </button>
-              {item && (
+        <div className="garland-carousel-track">
+          {Array.from({ length: MAX_LAYERED_BANDERINES }, (_, index) => {
+            const item = slots[index] ?? null
+            const design = item ? christmasDesigns.find(({ id }) => id === item.designId) : undefined
+            return (
+              <div className="garland-slot-wrap" key={index}>
                 <button
                   type="button"
-                  className="garland-slot-duplicate"
-                  ref={index === firstConfiguredIndex ? duplicateTargetRef : undefined}
-                  aria-label={`Duplicar banderín de la posición ${index + 1}`}
-                  title="Duplicar banderín"
-                  disabled={!items.some((slot) => slot === null)}
-                  onClick={() => {
-                    const duplicatedIndex = onDuplicatePosition(index)
-                    if (duplicatedIndex === undefined) {
-                      setDuplicateNotice('No hay posiciones libres para duplicar este banderín.')
-                      return
-                    }
-                    setDuplicateNotice(`Banderín duplicado en la posición ${duplicatedIndex + 1}.`)
-                    goToPosition(duplicatedIndex)
-                    if (onboarding.step === 'duplicate') onboarding.setStep('carousel')
-                  }}
+                  className={`garland-slot-card ${item ? 'is-configured' : 'is-empty'}`}
+                  onClick={() => onSelectPosition(index)}
+                  onFocus={() => setActiveIndex(index)}
+                  onKeyDown={handleKeyDown}
+                  aria-label={item ? text.editPosition(index + 1, design?.name ?? item.designId) : text.addPosition(index + 1)}
+                  aria-current={activeIndex === index ? 'step' : undefined}
+                  aria-roledescription="diapositiva"
+                  aria-posinset={index + 1}
+                  aria-setsize={MAX_LAYERED_BANDERINES}
                 >
-                  <CopyRegular />
+                  <span className="garland-slot-number">{String(index + 1).padStart(2, '0')}</span>
+                  {item
+                    ? <BanderinPreviewImage imports={imports} designId={item.designId} overrides={item.overrides} className="garland-slot-art" />
+                    : <span className="garland-slot-add"><AddRegular /><span>{text.add}</span></span>}
                 </button>
-              )}
-            </div>
-          )
-        })}
+                {item && (<>
+                  <button
+                    type="button"
+                    className="garland-slot-duplicate"
+                    aria-label={text.duplicatePosition(index + 1)}
+                    title={text.duplicate}
+                    disabled={!slots.some((slot) => slot === null)}
+                    onClick={() => {
+                      const duplicatedIndex = onDuplicatePosition(index)
+                      if (duplicatedIndex === undefined) {
+                        setDuplicateNotice(text.noSpace)
+                        return
+                      }
+                      setDuplicateNotice(text.duplicated(duplicatedIndex + 1))
+                      goToPosition(duplicatedIndex)
+                    }}
+                  >
+                    <CopyRegular />
+                  </button>
+                  <button
+                    type="button"
+                    className="garland-slot-delete"
+                    aria-label={text.removePosition(index + 1)}
+                    title={text.remove}
+                    onClick={() => onRemovePosition(index)}
+                  >
+                    <DeleteRegular />
+                  </button>
+                </>)}
+              </div>
+            )
+          })}
+        </div>
       </div>
-      </div>
-      <div className="garland-carousel-controls" aria-label="Controles del carrusel">
-        <button type="button" className="carousel-arrow" onClick={() => goToPosition(Math.max(activeIndex - 1, 0))} disabled={activeIndex === 0} aria-label="Banderín anterior" title="Banderín anterior">
+      <div className="garland-carousel-controls" aria-label={text.controls}>
+        <button type="button" className="carousel-arrow" onClick={() => goToPosition(Math.max(activeIndex - 1, 0))} disabled={activeIndex === 0} aria-label={text.previous} title={text.previous}>
           <ChevronLeftRegular />
         </button>
-        <span className="carousel-position" aria-live="polite">{String(activeIndex + 1).padStart(2, '0')} / {MAX_BANDERINES}</span>
-        <button type="button" className="carousel-arrow" onClick={() => goToPosition(Math.min(activeIndex + 1, MAX_BANDERINES - 1))} disabled={activeIndex === MAX_BANDERINES - 1} aria-label="Banderín siguiente" title="Banderín siguiente">
+        <span className="carousel-position" aria-live="polite">{String(activeIndex + 1).padStart(2, '0')} / {MAX_LAYERED_BANDERINES}</span>
+        <button type="button" className="carousel-arrow" onClick={() => goToPosition(Math.min(activeIndex + 1, MAX_LAYERED_BANDERINES - 1))} disabled={activeIndex === MAX_LAYERED_BANDERINES - 1} aria-label={text.next} title={text.next}>
           <ChevronRightRegular />
         </button>
       </div>

@@ -1,0 +1,57 @@
+{
+  "id": "botita-nombre",
+  "nombre": "Botita nombre",
+  "svg": "botita-nombre.svg",
+  "version": 1,
+  "ancho_mm": 90.318,
+  "viewbox_ancho": 510.92,
+  "capas": [
+    {
+      "origen": "base",
+      "tipo": "patron",
+      "etiqueta": "Patrón de la base",
+      "paleta": "mascota-mini",
+      "predeterminado": "rosa",
+      "opciones": [
+        "rosa-pastel",
+        "rosa",
+        "verde-pastel",
+        "verde-heno",
+        "rojo-navidad",
+        "verde-musgo",
+        "verde-pino"
+      ]
+    },
+    {
+      "origen": "felpa",
+      "tipo": "color",
+      "etiqueta": "Color de la felpa",
+      "paleta": "felpa-botita",
+      "predeterminado": "rosa-pastel"
+    },
+    {
+      "origen": "area-texto",
+      "tipo": "texto",
+      "maximo_caracteres": 12,
+      "fuentes": [
+        "writing-christmas",
+        "thick",
+        "mama",
+        "holiday-seasons",
+        "christmas",
+        "andryan"
+      ],
+      "fuente_predeterminada": "thick",
+      "paleta_color": "texto-botita",
+      "colores_permitidos": [
+        "blanco",
+        "rojo-navidad"
+      ],
+      "color_predeterminado": "rojo-navidad"
+    },
+    {
+      "origen": "ojillo",
+      "tipo": "fijo"
+    }
+  ]
+}

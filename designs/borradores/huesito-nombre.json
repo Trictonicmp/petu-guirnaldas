@@ -1,0 +1,38 @@
+{
+  "id": "huesito-nombre",
+  "nombre": "Huesito nombre",
+  "svg": "huesito-nombre.svg",
+  "version": 1,
+  "ancho_mm": 162.328,
+  "viewbox_ancho": 5066.98,
+  "capas": [
+    {
+      "origen": "base-color",
+      "tipo": "color",
+      "etiqueta": "Base kraft",
+      "paleta": "papeles",
+      "opciones": ["kraft"],
+      "predeterminado": "kraft"
+    },
+    {
+      "origen": "patron-mascota",
+      "tipo": "patron",
+      "etiqueta": "Papel del huesito",
+      "paleta": "patrones-huesito-nombre",
+      "predeterminado": "mascota-rosa-pastel"
+    },
+    {
+      "origen": "area-texto",
+      "tipo": "texto",
+      "maximo_caracteres": 12,
+      "fuentes": ["writing-christmas", "thick", "mama", "holiday-seasons", "christmas", "andryan"],
+      "fuente_predeterminada": "thick",
+      "paleta_color": "texto-huesito-nombre",
+      "color_predeterminado": "rojo-navidad"
+    },
+    {
+      "origen": "ojillo",
+      "tipo": "fijo"
+    }
+  ]
+}

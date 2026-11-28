@@ -1,0 +1,43 @@
+{
+  "id": "ballerina-christmas",
+  "nombre": "Ballerina Christmas",
+  "svg": "ballerina-christmas.svg",
+  "version": 1,
+  "ancho_mm": 95.9156,
+  "viewbox_ancho": 1448.35,
+  "capas": [
+    {
+      "origen": "color-base",
+      "tipo": "color",
+      "etiqueta": "Color de la base",
+      "paleta": "marco-vintage",
+      "opciones": ["rosa", "blanco-glitter"],
+      "predeterminado": "rosa"
+    },
+    {
+      "origen": "area-foto",
+      "tipo": "foto",
+      "mascara": "vectorial"
+    },
+    {
+      "origen": "marco",
+      "tipo": "color",
+      "etiqueta": "Color del marco",
+      "paleta": "marco-huesito",
+      "opciones": ["dorado", "plateado", "rojo-metalico"],
+      "predeterminado": "dorado"
+    },
+    {
+      "origen": "moño",
+      "tipo": "color",
+      "etiqueta": "Color del moño",
+      "paleta": "texto-frase",
+      "opciones": ["rojo-navidad", "verde-pino", "verde-heno", "rosa"],
+      "predeterminado": "rojo-navidad"
+    },
+    {
+      "origen": "ojillo",
+      "tipo": "fijo"
+    }
+  ]
+}

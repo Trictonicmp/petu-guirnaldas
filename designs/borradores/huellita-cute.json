@@ -1,0 +1,44 @@
+{
+  "id": "huellita-cute",
+  "nombre": "Huellita cute",
+  "svg": "huellita-cute.svg",
+  "version": 1,
+  "ancho_mm": 92.8385,
+  "viewbox_ancho": 3646.77,
+  "capas": [
+    {
+      "origen": "patron-mascota",
+      "tipo": "patron",
+      "etiqueta": "Patrón",
+      "paleta": "patrones-huellita",
+      "predeterminado": "mascota-rojo-navidad"
+    },
+    {
+      "origen": "Capa_x0020_1",
+      "tipo": "fijo"
+    },
+    {
+      "origen": "marco",
+      "tipo": "color",
+      "etiqueta": "Color del marco",
+      "paleta": "colores-huellita",
+      "predeterminado": "dorado"
+    },
+    {
+      "origen": "area-texto",
+      "tipo": "texto",
+      "maximo_caracteres": 10,
+      "fuentes": ["writing-christmas", "thick", "mama", "holiday-seasons", "christmas", "andryan"],
+      "fuente_predeterminada": "thick",
+      "paleta_color": "colores-huellita",
+      "color_predeterminado": "dorado"
+    },
+    {
+      "origen": "huella",
+      "tipo": "color",
+      "etiqueta": "Color de la huella",
+      "paleta": "colores-huellita",
+      "predeterminado": "blanco"
+    }
+  ]
+}

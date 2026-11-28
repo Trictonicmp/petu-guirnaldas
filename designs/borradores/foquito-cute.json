@@ -1,0 +1,39 @@
+{
+  "id": "foquito-cute",
+  "nombre": "Foquito cute",
+  "svg": "foquito-cute.svg",
+  "version": 1,
+  "ancho_mm": 81.8555,
+  "viewbox_ancho": 2267.12,
+  "capas": [
+    {
+      "origen": "base",
+      "tipo": "color",
+      "etiqueta": "Color de la base",
+      "paleta": "marco-vintage",
+      "opciones": ["plateado", "dorado", "rosa", "blanco-glitter"],
+      "predeterminado": "rosa"
+    },
+    {
+      "origen": "color-foco",
+      "tipo": "color",
+      "etiqueta": "Color del foco",
+      "paleta": "foquito-cute",
+      "predeterminado": "rosa-suave"
+    },
+    {
+      "origen": "area-texto",
+      "tipo": "texto",
+      "maximo_caracteres": 20,
+      "angulo": -90,
+      "fuentes": ["writing-christmas", "thick", "mama", "holiday-seasons", "christmas", "andryan"],
+      "fuente_predeterminada": "thick",
+      "paleta_color": "texto-foquito",
+      "color_predeterminado": "blanco"
+    },
+    {
+      "origen": "ojillo",
+      "tipo": "fijo"
+    }
+  ]
+}

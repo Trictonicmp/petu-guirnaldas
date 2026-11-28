@@ -1,0 +1,38 @@
+{
+  "id": "corazon-cottage-core",
+  "nombre": "Corazón cottage core",
+  "svg": "corazon-cottage-core.svg",
+  "version": 1,
+  "ancho_mm": 136.804,
+  "viewbox_ancho": 3767.85,
+  "capas": [
+    {
+      "origen": "base-patron-mascota",
+      "tipo": "patron",
+      "etiqueta": "Patrón",
+      "paleta": "patrones-corazon",
+      "predeterminado": "mascota-rosa-pastel"
+    },
+    {
+      "origen": "fondo",
+      "tipo": "color",
+      "etiqueta": "Color del fondo",
+      "paleta": "fondo-corazon",
+      "predeterminado": "rosa"
+    },
+    {
+      "origen": "area-texto",
+      "tipo": "texto",
+      "maximo_caracteres": 12,
+      "fuentes": ["writing-christmas", "thick", "mama", "holiday-seasons", "christmas", "andryan"],
+      "fuente_predeterminada": "thick",
+      "paleta_color": "texto-corazon",
+      "color_predeterminado": "blanco",
+      "invertir_guia": true
+    },
+    {
+      "origen": "ojillo",
+      "tipo": "fijo"
+    }
+  ]
+}

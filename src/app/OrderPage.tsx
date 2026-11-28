@@ -1,0 +1,74 @@
+import { useEffect, useState } from 'react'
+import { useParams } from '@tanstack/react-router'
+import { Button, Spinner } from '@fluentui/react-components'
+import BanderinPreviewImage from '../components/garland/BanderinPreviewImage'
+import { christmasText as text } from '../config/collectionText'
+import { toPalettes } from '../domain/render/fills'
+import type { LayeredSlot } from '../domain/garland/layered'
+import { editorRenderContext, loadDesignImports, type DesignImports } from '../services/banderinPreview'
+import { describeLayeredItem } from '../services/garlandMessage'
+import { recoverOrder } from '../services/recoverOrder'
+import { fetchOrder, orderBackendSettings } from '../services/submitOrder'
+
+type OrderView = {
+  slots: LayeredSlot[]
+  photoUrls: (string | undefined)[]
+  missingPhotos: boolean
+  imports: DesignImports
+}
+
+export default function OrderPage() {
+  const { collectionSlug, orderId } = useParams({ from: '/$collectionSlug/pedido/$orderId' })
+  const [order, setOrder] = useState<OrderView>()
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    setOrder(undefined)
+    setError('')
+    void (async () => {
+      if (collectionSlug !== 'navidad-2026') throw new Error('Colección no disponible.')
+      const settings = orderBackendSettings()
+      const [items, imports] = await Promise.all([fetchOrder(orderId, settings), loadDesignImports()])
+      const templates = new Map(Object.entries(imports).map(([id, imported]) => [id, imported.template]))
+      const recovered = await recoverOrder(items, templates, toPalettes(editorRenderContext), settings.supabaseUrl)
+      if (!cancelled) setOrder({ ...recovered, imports })
+    })().catch((reason: unknown) => {
+      if (!cancelled) setError(reason instanceof Error ? reason.message : text.recoveredError)
+    })
+    return () => { cancelled = true }
+  }, [collectionSlug, orderId, attempt])
+
+  return (
+    <main className="app-shell">
+      <header className="topbar"><a href="/navidad-2026">Petu</a></header>
+      <section>
+        <h1>{text.recoveredTitle}</h1>
+        <p>{text.recoveredDescription}</p>
+        {error ? (
+          <div role="alert">
+            <p>{error}</p>
+            <Button onClick={() => setAttempt((value) => value + 1)}>{text.retry}</Button>
+          </div>
+        ) : !order ? <Spinner label="Cargando pedido..." /> : (
+          <>
+            {order.missingPhotos && <p role="alert">{text.recoveredMissingPhoto}</p>}
+            <div className="order-view-grid">
+              {order.slots.map((slot, index) => slot && (
+                <article className="order-view-item" key={slot.id}>
+                  <h2>{text.itemHeading(index + 1)}</h2>
+                  <BanderinPreviewImage imports={order.imports} designId={slot.designId} overrides={slot.overrides} className="order-view-preview" />
+                  <p>{describeLayeredItem(slot)}</p>
+                  {order.photoUrls[index] && (
+                    <a href={order.photoUrls[index]} target="_blank" rel="noopener noreferrer">{text.recoveredPhoto}</a>
+                  )}
+                </article>
+              ))}
+            </div>
+          </>
+        )}
+      </section>
+    </main>
+  )
+}

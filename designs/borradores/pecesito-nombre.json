@@ -1,0 +1,37 @@
+{
+  "id": "pecesito-nombre",
+  "nombre": "Pececito nombre",
+  "svg": "pecesito-nombre.svg",
+  "version": 1,
+  "ancho_mm": 161.381,
+  "viewbox_ancho": 2992.77,
+  "capas": [
+    {
+      "origen": "base",
+      "tipo": "patron",
+      "etiqueta": "Color de las rayas",
+      "paleta": "rayas-pecesito",
+      "predeterminado": "rojo-navidad"
+    },
+    {
+      "origen": "color",
+      "tipo": "color",
+      "etiqueta": "Color del cuerpo",
+      "paleta": "pecesito-color",
+      "predeterminado": "rosa"
+    },
+    {
+      "origen": "area-texto",
+      "tipo": "texto",
+      "maximo_caracteres": 12,
+      "fuentes": ["writing-christmas", "thick", "mama", "holiday-seasons", "christmas", "andryan"],
+      "fuente_predeterminada": "thick",
+      "paleta_color": "texto-pecesito",
+      "color_predeterminado": "blanco"
+    },
+    {
+      "origen": "ojillo",
+      "tipo": "fijo"
+    }
+  ]
+}

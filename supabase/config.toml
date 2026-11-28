@@ -1,0 +1,15 @@
+[functions.get-order]
+verify_jwt = false
+
+[functions.start-order]
+verify_jwt = false
+
+[functions.upload-order-photo]
+verify_jwt = false
+
+[functions.complete-order]
+verify_jwt = false
+entrypoint = "./functions/complete-order/bundle.js"
+
+[functions.cleanup-order-photos]
+verify_jwt = false

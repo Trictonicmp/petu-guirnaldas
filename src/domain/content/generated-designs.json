@@ -1,0 +1,895 @@
+[
+  {
+    "id": "instantanea-con-nombre",
+    "nombre": "Instantánea con nombre",
+    "svg": "instantanea-con-nombre.svg",
+    "version": 1,
+    "ancho_mm": 99.4118,
+    "viewbox_ancho": 2170.36,
+    "capas": [
+      {
+        "origen": "Capa_x0020_1",
+        "tipo": "fijo"
+      },
+      {
+        "origen": "patron-mascota",
+        "tipo": "patron",
+        "etiqueta": "Color del patrón",
+        "paleta": "mascota-mini",
+        "predeterminado": "rosa"
+      },
+      {
+        "origen": "area-foto",
+        "tipo": "foto",
+        "mascara": "rectangular"
+      },
+      {
+        "origen": "marco-instantanea",
+        "tipo": "color",
+        "etiqueta": "Acabado del marco",
+        "paleta": "hueso",
+        "predeterminado": "blanco-natural"
+      },
+      {
+        "origen": "estrella",
+        "tipo": "color",
+        "etiqueta": "Color de la estrella",
+        "paleta": "estrella-instantanea",
+        "predeterminado": "dorado"
+      },
+      {
+        "origen": "area-texto",
+        "tipo": "texto",
+        "maximo_caracteres": 20,
+        "fuentes": [
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
+        ],
+        "fuente_predeterminada": "thick",
+        "paleta_color": "texto-huesito",
+        "color_predeterminado": "rojo-navidad"
+      },
+      {
+        "origen": "ojillo",
+        "tipo": "fijo"
+      }
+    ]
+  },
+  {
+    "id": "liston-frase",
+    "nombre": "Listón frase",
+    "svg": "liston-frase.svg",
+    "version": 1,
+    "ancho_mm": 89.0048,
+    "viewbox_ancho": 2101.3,
+    "capas": [
+      {
+        "origen": "patron-mascota",
+        "tipo": "patron",
+        "etiqueta": "Color del patrón",
+        "paleta": "mascota-mini",
+        "predeterminado": "verde-heno"
+      },
+      {
+        "origen": "base-marco-texto",
+        "tipo": "fijo"
+      },
+      {
+        "origen": "area-texto-impresion",
+        "tipo": "texto",
+        "maximo_caracteres": 2000,
+        "fuentes": [
+          "emilys-candy",
+          "normal",
+          "jolly-scriptble"
+        ],
+        "fuente_predeterminada": "jolly-scriptble",
+        "paleta_color": "texto-frase",
+        "color_predeterminado": "negro",
+        "modo": "frase",
+        "maximo_palabras": 30,
+        "tamanos_pt": [
+          8,
+          10,
+          12,
+          14,
+          16
+        ],
+        "tamano_predeterminado": 16,
+        "texto_predeterminado": "Olvidate de los Elfos\nmi perrito es\nel ayudante mas\ntierno que tiene\nSanta Claus"
+      },
+      {
+        "origen": "marco-figura",
+        "tipo": "color",
+        "etiqueta": "Color del marco",
+        "paleta": "estrella-instantanea",
+        "opciones": [
+          "rojo-navidad",
+          "verde-pino",
+          "plateado",
+          "dorado",
+          "rojo-metalico",
+          "verde-metalico"
+        ],
+        "predeterminado": "rojo-navidad"
+      },
+      {
+        "origen": "estrella",
+        "tipo": "color",
+        "etiqueta": "Color de la estrella",
+        "paleta": "estrella-instantanea",
+        "opciones": [
+          "rojo-navidad",
+          "verde-pino",
+          "plateado",
+          "dorado",
+          "rojo-metalico",
+          "verde-metalico"
+        ],
+        "predeterminado": "rojo-navidad"
+      },
+      {
+        "origen": "ojillo",
+        "tipo": "fijo"
+      }
+    ]
+  },
+  {
+    "id": "marco-vintage",
+    "nombre": "Marco vintage",
+    "svg": "marco-vintage.svg",
+    "version": 1,
+    "ancho_mm": 99.5875,
+    "viewbox_ancho": 1355.44,
+    "capas": [
+      {
+        "origen": "base-color",
+        "tipo": "color",
+        "etiqueta": "Color de la base",
+        "paleta": "estrella-instantanea",
+        "opciones": [
+          "verde-pino",
+          "rosa",
+          "rojo-navidad",
+          "dorado",
+          "plateado",
+          "rojo-metalico",
+          "verde-metalico"
+        ],
+        "predeterminado": "rojo-navidad"
+      },
+      {
+        "origen": "area-foto",
+        "tipo": "foto",
+        "mascara": "vectorial"
+      },
+      {
+        "origen": "marco-foto",
+        "tipo": "color",
+        "etiqueta": "Color del marco",
+        "paleta": "marco-vintage",
+        "predeterminado": "blanco-natural"
+      },
+      {
+        "origen": "ojillo",
+        "tipo": "fijo"
+      }
+    ]
+  },
+  {
+    "id": "ballerina-christmas",
+    "nombre": "Ballerina Christmas",
+    "svg": "ballerina-christmas.svg",
+    "version": 1,
+    "ancho_mm": 95.9156,
+    "viewbox_ancho": 1448.35,
+    "capas": [
+      {
+        "origen": "color-base",
+        "tipo": "color",
+        "etiqueta": "Color de la base",
+        "paleta": "marco-vintage",
+        "opciones": [
+          "rosa",
+          "blanco-glitter"
+        ],
+        "predeterminado": "rosa"
+      },
+      {
+        "origen": "area-foto",
+        "tipo": "foto",
+        "mascara": "vectorial"
+      },
+      {
+        "origen": "marco",
+        "tipo": "color",
+        "etiqueta": "Color del marco",
+        "paleta": "marco-huesito",
+        "opciones": [
+          "dorado",
+          "plateado",
+          "rojo-metalico"
+        ],
+        "predeterminado": "dorado"
+      },
+      {
+        "origen": "moño",
+        "tipo": "color",
+        "etiqueta": "Color del moño",
+        "paleta": "texto-frase",
+        "opciones": [
+          "rojo-navidad",
+          "verde-pino",
+          "verde-heno",
+          "rosa"
+        ],
+        "predeterminado": "rojo-navidad"
+      },
+      {
+        "origen": "ojillo",
+        "tipo": "fijo"
+      }
+    ]
+  },
+  {
+    "id": "foquito-cute",
+    "nombre": "Foquito cute",
+    "svg": "foquito-cute.svg",
+    "version": 1,
+    "ancho_mm": 81.8555,
+    "viewbox_ancho": 2267.12,
+    "capas": [
+      {
+        "origen": "base",
+        "tipo": "color",
+        "etiqueta": "Color de la base",
+        "paleta": "marco-vintage",
+        "opciones": [
+          "plateado",
+          "dorado",
+          "rosa",
+          "blanco-glitter"
+        ],
+        "predeterminado": "rosa"
+      },
+      {
+        "origen": "color-foco",
+        "tipo": "color",
+        "etiqueta": "Color del foco",
+        "paleta": "foquito-cute",
+        "predeterminado": "rosa-suave"
+      },
+      {
+        "origen": "area-texto",
+        "tipo": "texto",
+        "maximo_caracteres": 20,
+        "fuentes": [
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
+        ],
+        "fuente_predeterminada": "thick",
+        "paleta_color": "texto-foquito",
+        "color_predeterminado": "blanco",
+        "angulo": -90
+      },
+      {
+        "origen": "ojillo",
+        "tipo": "fijo"
+      }
+    ]
+  },
+  {
+    "id": "pinito-caramelo",
+    "nombre": "Pinito caramelo",
+    "svg": "pinito-caramelo.svg",
+    "version": 1,
+    "ancho_mm": 96.9192,
+    "viewbox_ancho": 1021.29,
+    "capas": [
+      {
+        "origen": "base-patron",
+        "tipo": "patron",
+        "etiqueta": "Patrón de rayas",
+        "paleta": "rayas",
+        "predeterminado": "rojo-navidad"
+      },
+      {
+        "origen": "color-base",
+        "tipo": "color",
+        "etiqueta": "Color de la base",
+        "paleta": "base-pinito",
+        "predeterminado": "rosa-light"
+      },
+      {
+        "origen": "area-texto",
+        "tipo": "texto",
+        "maximo_caracteres": 20,
+        "fuentes": [
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
+        ],
+        "fuente_predeterminada": "thick",
+        "paleta_color": "texto-huesito",
+        "colores_permitidos": [
+          "dorado",
+          "plateado",
+          "rojo-metalico",
+          "verde-metalico"
+        ],
+        "color_predeterminado": "dorado"
+      },
+      {
+        "origen": "ojillo",
+        "tipo": "fijo"
+      }
+    ]
+  },
+  {
+    "id": "baston-cute",
+    "nombre": "Bastón cute",
+    "svg": "baston-cute.svg",
+    "version": 1,
+    "ancho_mm": 95.3073,
+    "viewbox_ancho": 2210.08,
+    "capas": [
+      {
+        "origen": "base-color",
+        "tipo": "color",
+        "etiqueta": "Color de la base",
+        "paleta": "hueso",
+        "predeterminado": "blanco-natural"
+      },
+      {
+        "origen": "color-baston",
+        "tipo": "color",
+        "etiqueta": "Color del bastón",
+        "paleta": "baston-cute",
+        "predeterminado": "rosa"
+      },
+      {
+        "origen": "area-texto",
+        "tipo": "texto",
+        "maximo_caracteres": 12,
+        "fuentes": [
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
+        ],
+        "fuente_predeterminada": "thick",
+        "paleta_color": "texto-huesito",
+        "color_predeterminado": "dorado"
+      },
+      {
+        "origen": "ojillo",
+        "tipo": "fijo"
+      }
+    ]
+  },
+  {
+    "id": "huellita-cute",
+    "nombre": "Huellita cute",
+    "svg": "huellita-cute.svg",
+    "version": 1,
+    "ancho_mm": 92.8385,
+    "viewbox_ancho": 3646.77,
+    "capas": [
+      {
+        "origen": "patron-mascota",
+        "tipo": "patron",
+        "etiqueta": "Patrón",
+        "paleta": "patrones-huellita",
+        "predeterminado": "mascota-rojo-navidad"
+      },
+      {
+        "origen": "Capa_x0020_1",
+        "tipo": "fijo"
+      },
+      {
+        "origen": "marco",
+        "tipo": "color",
+        "etiqueta": "Color del marco",
+        "paleta": "colores-huellita",
+        "predeterminado": "dorado"
+      },
+      {
+        "origen": "area-texto",
+        "tipo": "texto",
+        "maximo_caracteres": 10,
+        "fuentes": [
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
+        ],
+        "fuente_predeterminada": "thick",
+        "paleta_color": "colores-huellita",
+        "color_predeterminado": "dorado"
+      },
+      {
+        "origen": "huella",
+        "tipo": "color",
+        "etiqueta": "Color de la huella",
+        "paleta": "colores-huellita",
+        "predeterminado": "blanco"
+      }
+    ]
+  },
+  {
+    "id": "corazon-cottage-core",
+    "nombre": "Corazón cottage core",
+    "svg": "corazon-cottage-core.svg",
+    "version": 1,
+    "ancho_mm": 136.804,
+    "viewbox_ancho": 3767.85,
+    "capas": [
+      {
+        "origen": "base-patron-mascota",
+        "tipo": "patron",
+        "etiqueta": "Patrón",
+        "paleta": "patrones-corazon",
+        "predeterminado": "mascota-rosa-pastel"
+      },
+      {
+        "origen": "fondo",
+        "tipo": "color",
+        "etiqueta": "Color del fondo",
+        "paleta": "fondo-corazon",
+        "predeterminado": "rosa"
+      },
+      {
+        "origen": "area-texto",
+        "tipo": "texto",
+        "maximo_caracteres": 12,
+        "fuentes": [
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
+        ],
+        "fuente_predeterminada": "thick",
+        "paleta_color": "texto-corazon",
+        "color_predeterminado": "blanco",
+        "invertir_guia": true
+      },
+      {
+        "origen": "ojillo",
+        "tipo": "fijo"
+      }
+    ]
+  },
+  {
+    "id": "huesito-nombre",
+    "nombre": "Huesito nombre",
+    "svg": "huesito-nombre.svg",
+    "version": 1,
+    "ancho_mm": 162.328,
+    "viewbox_ancho": 5066.98,
+    "capas": [
+      {
+        "origen": "base-color",
+        "tipo": "color",
+        "etiqueta": "Base kraft",
+        "paleta": "papeles",
+        "opciones": [
+          "kraft"
+        ],
+        "predeterminado": "kraft"
+      },
+      {
+        "origen": "patron-mascota",
+        "tipo": "patron",
+        "etiqueta": "Papel del huesito",
+        "paleta": "patrones-huesito-nombre",
+        "predeterminado": "mascota-rosa-pastel"
+      },
+      {
+        "origen": "area-texto",
+        "tipo": "texto",
+        "maximo_caracteres": 12,
+        "fuentes": [
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
+        ],
+        "fuente_predeterminada": "thick",
+        "paleta_color": "texto-huesito-nombre",
+        "color_predeterminado": "rojo-navidad"
+      },
+      {
+        "origen": "ojillo",
+        "tipo": "fijo"
+      }
+    ]
+  },
+  {
+    "id": "corazon-foto-cottage",
+    "nombre": "Corazón foto cottage",
+    "svg": "corazon-foto-cottage.svg",
+    "version": 1,
+    "ancho_mm": 132.097,
+    "viewbox_ancho": 3655.65,
+    "capas": [
+      {
+        "origen": "base-patron-mascota",
+        "tipo": "patron",
+        "etiqueta": "Color del patrón",
+        "paleta": "mascota-mini",
+        "predeterminado": "rosa-pastel"
+      },
+      {
+        "origen": "area-foto",
+        "tipo": "foto",
+        "mascara": "vectorial"
+      },
+      {
+        "origen": "marco",
+        "tipo": "color",
+        "etiqueta": "Color del marco",
+        "paleta": "marco-corazon-foto",
+        "predeterminado": "rosa-pastel"
+      },
+      {
+        "origen": "ojillo",
+        "tipo": "fijo"
+      }
+    ]
+  },
+  {
+    "id": "pecesito-nombre",
+    "nombre": "Pececito nombre",
+    "svg": "pecesito-nombre.svg",
+    "version": 1,
+    "ancho_mm": 161.381,
+    "viewbox_ancho": 2992.77,
+    "capas": [
+      {
+        "origen": "base",
+        "tipo": "patron",
+        "etiqueta": "Color de las rayas",
+        "paleta": "rayas-pecesito",
+        "predeterminado": "rojo-navidad"
+      },
+      {
+        "origen": "color",
+        "tipo": "color",
+        "etiqueta": "Color del cuerpo",
+        "paleta": "pecesito-color",
+        "predeterminado": "rosa"
+      },
+      {
+        "origen": "area-texto",
+        "tipo": "texto",
+        "maximo_caracteres": 12,
+        "fuentes": [
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
+        ],
+        "fuente_predeterminada": "thick",
+        "paleta_color": "texto-pecesito",
+        "color_predeterminado": "blanco"
+      },
+      {
+        "origen": "ojillo",
+        "tipo": "fijo"
+      }
+    ]
+  },
+  {
+    "id": "botita-nombre",
+    "nombre": "Botita nombre",
+    "svg": "botita-nombre.svg",
+    "version": 1,
+    "ancho_mm": 90.318,
+    "viewbox_ancho": 510.92,
+    "capas": [
+      {
+        "origen": "base",
+        "tipo": "patron",
+        "etiqueta": "Patrón de la base",
+        "paleta": "mascota-mini",
+        "opciones": [
+          "rosa-pastel",
+          "rosa",
+          "verde-pastel",
+          "verde-heno",
+          "rojo-navidad",
+          "verde-musgo",
+          "verde-pino"
+        ],
+        "predeterminado": "rosa"
+      },
+      {
+        "origen": "felpa",
+        "tipo": "color",
+        "etiqueta": "Color de la felpa",
+        "paleta": "felpa-botita",
+        "predeterminado": "rosa-pastel"
+      },
+      {
+        "origen": "area-texto",
+        "tipo": "texto",
+        "maximo_caracteres": 12,
+        "fuentes": [
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
+        ],
+        "fuente_predeterminada": "thick",
+        "paleta_color": "texto-botita",
+        "colores_permitidos": [
+          "blanco",
+          "rojo-navidad"
+        ],
+        "color_predeterminado": "rojo-navidad"
+      },
+      {
+        "origen": "ojillo",
+        "tipo": "fijo"
+      }
+    ]
+  },
+  {
+    "id": "esfera-familia",
+    "nombre": "Esfera familia",
+    "svg": "esfera-familia.svg",
+    "version": 1,
+    "ancho_mm": 150.185,
+    "viewbox_ancho": 1996.06,
+    "capas": [
+      {
+        "origen": "base",
+        "tipo": "patron",
+        "etiqueta": "Patrón de la base",
+        "paleta": "patrones-huesito-nombre",
+        "opciones": [
+          "mascota-rosa-pastel",
+          "mascota-rosa",
+          "mascota-rojo-navidad",
+          "mascota-verde-musgo",
+          "liso-dorado",
+          "liso-plateado"
+        ],
+        "predeterminado": "mascota-rosa-pastel"
+      },
+      {
+        "origen": "color-estatico",
+        "tipo": "fijo"
+      },
+      {
+        "origen": "area-texto",
+        "tipo": "texto",
+        "maximo_caracteres": 20,
+        "fuentes": [
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
+        ],
+        "fuente_predeterminada": "thick",
+        "paleta_color": "marco-huesito",
+        "colores_permitidos": [
+          "dorado",
+          "plateado",
+          "rojo-metalico",
+          "verde-metalico"
+        ],
+        "color_predeterminado": "dorado"
+      },
+      {
+        "origen": "corazon",
+        "tipo": "color",
+        "etiqueta": "Color del corazón",
+        "paleta": "marco-corazon-foto",
+        "opciones": [
+          "rosa",
+          "rosa-pastel",
+          "rojo-navidad",
+          "dorado",
+          "plateado"
+        ],
+        "predeterminado": "rosa"
+      },
+      {
+        "origen": "texto-predeterminado",
+        "tipo": "fijo"
+      },
+      {
+        "origen": "adorno",
+        "tipo": "fijo"
+      },
+      {
+        "origen": "ojillo",
+        "tipo": "fijo"
+      }
+    ]
+  },
+  {
+    "id": "gatito-nombre",
+    "nombre": "Gatito nombre",
+    "svg": "gatito-nombre.svg",
+    "version": 1,
+    "ancho_mm": 138.794,
+    "viewbox_ancho": 1973.43,
+    "capas": [
+      {
+        "origen": "base",
+        "tipo": "color",
+        "etiqueta": "Color de la base",
+        "paleta": "color-gatito",
+        "opciones": [
+          "rosa-pastel",
+          "dorado",
+          "rojo-metalico",
+          "plateado",
+          "verde-metalico",
+          "rojo-navidad",
+          "verde-musgo"
+        ],
+        "predeterminado": "rosa-pastel"
+      },
+      {
+        "origen": "color",
+        "tipo": "fijo"
+      },
+      {
+        "origen": "area-texto",
+        "tipo": "texto",
+        "maximo_caracteres": 12,
+        "fuentes": [
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
+        ],
+        "fuente_predeterminada": "thick",
+        "paleta_color": "texto-gatito",
+        "colores_permitidos": [
+          "blanco",
+          "rojo-navidad",
+          "verde-pino",
+          "dorado",
+          "plateado",
+          "verde-metalico",
+          "rojo-metalico",
+          "rosa-pastel"
+        ],
+        "color_predeterminado": "rosa-pastel"
+      },
+      {
+        "origen": "ojillo",
+        "tipo": "fijo"
+      }
+    ]
+  },
+  {
+    "id": "huellita-nombre",
+    "nombre": "Huellita nombre",
+    "svg": "huellita-nombre.svg",
+    "version": 1,
+    "ancho_mm": 119.341,
+    "viewbox_ancho": 1864.43,
+    "capas": [
+      {
+        "origen": "base",
+        "tipo": "color",
+        "etiqueta": "Color de la base",
+        "paleta": "base-huellita-nombre",
+        "predeterminado": "rosa-pastel"
+      },
+      {
+        "origen": "contornos",
+        "tipo": "fijo"
+      },
+      {
+        "origen": "area-texto",
+        "tipo": "texto",
+        "maximo_caracteres": 10,
+        "fuentes": [
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
+        ],
+        "fuente_predeterminada": "thick",
+        "paleta_color": "colores-huellita",
+        "color_predeterminado": "dorado"
+      },
+      {
+        "origen": "ojillo",
+        "tipo": "fijo"
+      }
+    ]
+  },
+  {
+    "id": "estrella-inicial",
+    "nombre": "Estrella inicial",
+    "svg": "estrella-inicial.svg",
+    "version": 1,
+    "ancho_mm": 131.007,
+    "viewbox_ancho": 908.13,
+    "capas": [
+      {
+        "origen": "base",
+        "tipo": "color",
+        "etiqueta": "Color del borde",
+        "paleta": "estrella-instantanea",
+        "opciones": [
+          "plateado",
+          "dorado",
+          "verde-metalico",
+          "rojo-metalico"
+        ],
+        "predeterminado": "plateado"
+      },
+      {
+        "origen": "base-patron",
+        "tipo": "patron",
+        "etiqueta": "Relleno interior",
+        "paleta": "patrones-estrella-inicial",
+        "opciones": [
+          "kraft-rayas-rojo-navidad",
+          "kraft-rayas-verde-musgo",
+          "blanco-mascota-rosa",
+          "blanco-mascota-rojo-navidad",
+          "blanco-mascota-verde-musgo"
+        ],
+        "predeterminado": "kraft-rayas-rojo-navidad"
+      },
+      {
+        "origen": "area-inicial",
+        "tipo": "texto",
+        "maximo_caracteres": 1,
+        "fuentes": [
+          "writing-christmas",
+          "thick",
+          "mama",
+          "holiday-seasons",
+          "christmas",
+          "andryan"
+        ],
+        "fuente_predeterminada": "thick",
+        "paleta_color": "texto-huesito",
+        "color_predeterminado": "dorado"
+      },
+      {
+        "origen": "ojillo",
+        "tipo": "fijo"
+      }
+    ]
+  }
+]
