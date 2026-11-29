@@ -97,14 +97,19 @@ export default function OrderPage() {
             <p>{error}</p>
             <Button onClick={() => setAttempt((value) => value + 1)}>{text.retry}</Button>
           </div>
-        ) : !order ? <Spinner label="Cargando pedido..." /> : (
+        ) : !order ? (
+          <div className="order-loading" role="status" aria-live="polite">
+            <Spinner label={text.loadingOrder} />
+            <p>{text.loadingOrderHint}</p>
+          </div>
+        ) : (
           <>
             {order.missingPhotos && <p role="alert">{text.recoveredMissingPhoto}</p>}
             <div className="order-view-grid">
               {order.slots.map((slot, index) => slot && (
                 <article className="order-view-item" key={slot.id}>
                   <h2>{text.itemHeading(index + 1)}</h2>
-                  <BanderinPreviewImage imports={order.imports} designId={slot.designId} overrides={slot.overrides} className="order-view-preview" />
+                  <BanderinPreviewImage imports={order.imports} designId={slot.designId} overrides={slot.overrides} className="order-view-preview" showLoading />
                   <p>{describeLayeredItem(slot)}</p>
                   {order.photoUrls[index] && (
                     <a href={order.photoUrls[index]} target="_blank" rel="noopener noreferrer">{text.recoveredPhoto}</a>

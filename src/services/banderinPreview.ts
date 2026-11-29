@@ -136,7 +136,7 @@ export async function renderProductionSvg(
   })
   const measureText = await textMeasurement(fontIds)
   const svg = composeSvg(imported.template, imported.assets, overrides, {
-    ...editorRenderContext, measureText, outlineText,
+    ...editorRenderContext, measureText, outlineText, flattenPhotoTransforms: true,
   }, scope)
   return svg
     .replace('<svg ', `<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="${widthMm}mm" height="${heightMm}mm" `)

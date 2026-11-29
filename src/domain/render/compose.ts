@@ -124,9 +124,23 @@ export function composeSvg(
     const { x, y, scale, rotation } = override.transform
     const cx = layer.area.x + layer.area.width / 2
     const cy = layer.area.y + layer.area.height / 2
-    const transform = `translate(${round(cx + x)} ${round(cy + y)}) rotate(${round(rotation)}) scale(${round(scale)}) translate(${round(-cx)} ${round(-cy)})`
     const size = photoCoverSize(layer.area, override.aspect)
-    const image = `<image href="${escapeXml(override.url)}" x="${round(cx - size.width / 2)}" y="${round(cy - size.height / 2)}" width="${round(size.width)}" height="${round(size.height)}" preserveAspectRatio="none"/>`
+    const imageX = round(cx - size.width / 2)
+    const imageY = round(cy - size.height / 2)
+    const width = round(size.width)
+    const height = round(size.height)
+    if (context.flattenPhotoTransforms) {
+      const tx = round(cx + x)
+      const ty = round(cy + y)
+      const factor = round(scale)
+      const angle = round(rotation)
+      const rotate = angle ? ` transform="rotate(${angle} ${tx} ${ty})"` : ''
+      const image = `<image href="${escapeXml(override.url)}" x="${precise(tx + factor * (imageX + round(-cx)))}" y="${precise(ty + factor * (imageY + round(-cy)))}" width="${precise(factor * width)}" height="${precise(factor * height)}"${rotate} preserveAspectRatio="none"/>`
+      group(layer, image, ` clip-path="url(#${clipId})"`)
+      return
+    }
+    const transform = `translate(${round(cx + x)} ${round(cy + y)}) rotate(${round(rotation)}) scale(${round(scale)}) translate(${round(-cx)} ${round(-cy)})`
+    const image = `<image href="${escapeXml(override.url)}" x="${imageX}" y="${imageY}" width="${width}" height="${height}" preserveAspectRatio="none"/>`
     group(layer, `<g transform="${transform}">${image}</g>`, ` clip-path="url(#${clipId})"`)
   }
 

@@ -19,6 +19,7 @@ import {
   Popover,
   PopoverSurface,
   PopoverTrigger,
+  Spinner,
   useRestoreFocusSource,
   useRestoreFocusTarget,
 } from "@fluentui/react-components";
@@ -108,6 +109,7 @@ export default function App() {
   const [orderError, setOrderError] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
   const [sending, setSending] = useState(false);
+  const [sendingMessage, setSendingMessage] = useState("");
   const [savedOrder, setSavedOrder] = useState<{ url: string; whatsapp: string }>();
   const sendingRef = useRef(false);
   const captchaRef = useRef<HCaptcha>(null);
@@ -290,10 +292,15 @@ export default function App() {
     sendingRef.current = true;
     setSending(true);
     setOrderError("");
+    setSendingMessage(text.preparingOrder);
     try {
       const templates = new Map(Object.entries(imports).map(([id, imported]) => [id, imported.template]));
       const submission = await prepareOrderSubmission(slots, templates, toPalettes(editorRenderContext));
-      const id = await submitOrder(submission, orderNumber, captchaToken);
+      const id = await submitOrder(submission, orderNumber, captchaToken, undefined, (progress) => {
+        if (progress.stage === "starting") setSendingMessage(text.startingOrder);
+        else if (progress.stage === "uploading") setSendingMessage(text.uploadingPhoto(progress.current, progress.total));
+        else setSendingMessage(text.confirmingOrder);
+      });
       const url = new URL(`/navidad-2026/pedido/${id}`, window.location.origin).href;
       const message = `${buildLayeredWhatsAppMessage(orderNumber, slots)}\n\nPedido guardado: ${url}`;
       setSavedOrder({ url, whatsapp: getWhatsAppUrl(message) });
@@ -637,8 +644,13 @@ export default function App() {
                     />
                   </div>
                 ) : <p className="form-error" role="alert">{text.captchaMissing}</p>}
-                {sending && <p role="status">{text.savingOrder}</p>}
               </DialogContent>
+              {sending && (
+                <div className="order-submission-progress" role="status" aria-live="polite">
+                  <Spinner size="small" />
+                  <div><strong>{sendingMessage}</strong><p>{text.savingOrder}</p></div>
+                </div>
+              )}
               <DialogActions>
                 <Button
                   appearance="secondary"

@@ -79,6 +79,37 @@ describe('composeSvg', () => {
     expect(svg).toContain('translate(310 245) rotate(15) scale(1.5) translate(-300 -250)')
   })
 
+  test('flattened production photos preserve the preview geometry including rotation and rounding', () => {
+    const fractional: Template = { ...template, layers: template.layers.map((layer) => layer.kind === 'photo'
+      ? { ...layer, area: { x: 100.005, y: 200.005, width: 400, height: 100 } } : layer) }
+    for (const rotation of [0, 27.123, -35]) {
+      const overrides = { 'photo-principal': { ...photo, aspect: 1.37, transform: { x: 13.456, y: -7.894, scale: 1.234, rotation } } }
+      const preview = composeSvg(fractional, assets, overrides, context)
+      const production = composeSvg(fractional, assets, overrides, { ...context, flattenPhotoTransforms: true })
+      const transform = preview.match(/translate\(([-\d.]+) ([-\d.]+)\) rotate\(([-\d.]+)\) scale\(([-\d.]+)\) translate\(([-\d.]+) ([-\d.]+)\)/)
+      const imagePattern = /<image [^>]* x="([-\d.]+)" y="([-\d.]+)" width="([-\d.]+)" height="([-\d.]+)"/
+      const sourceImage = preview.match(imagePattern)
+      const flatImage = production.match(imagePattern)
+      if (!transform || !sourceImage || !flatImage) throw new Error('Photo geometry missing')
+      const [tx, ty, angle, scale, dx, dy] = transform.slice(1).map(Number)
+      const [sx, sy, sw, sh] = sourceImage.slice(1).map(Number)
+      const [fx, fy, fw, fh] = flatImage.slice(1).map(Number)
+      const rotatePoint = (x: number, y: number) => {
+        const radians = angle * Math.PI / 180
+        return [tx + x * Math.cos(radians) - y * Math.sin(radians), ty + x * Math.sin(radians) + y * Math.cos(radians)]
+      }
+      for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1], [0.35, 0.6]]) {
+        const expected = rotatePoint(scale * (sx + u * sw + dx), scale * (sy + v * sh + dy))
+        const actual = rotatePoint(fx + u * fw - tx, fy + v * fh - ty)
+        expect(actual[0]).toBeCloseTo(expected[0], 5)
+        expect(actual[1]).toBeCloseTo(expected[1], 5)
+      }
+      expect(production).toContain('clip-path="url(#b-clip-photo-principal)"')
+      if (angle) expect(production).toContain(`transform="rotate(${angle} ${tx} ${ty})"`)
+      else expect(production).not.toContain('transform="rotate(')
+    }
+  })
+
   test('clips the photo to its area when there is no mask', () => {
     const noMask: Template = { ...template, layers: template.layers.map((layer) => (layer.kind === 'photo' ? { ...layer, maskLayerId: undefined } : layer)) }
     expect(composeSvg(noMask, assets, { 'photo-principal': photo }, context)).toContain('<clipPath id="b-clip-photo-principal"><rect x="100" y="200" width="400" height="100"/></clipPath>')

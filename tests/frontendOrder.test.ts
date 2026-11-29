@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { Template } from '../src/domain/template/types'
 import { recoverOrder } from '../src/services/recoverOrder'
-import { fetchOrder, submitOrder } from '../src/services/submitOrder'
+import { fetchOrder, submitOrder, type OrderSubmissionProgress } from '../src/services/submitOrder'
 import type { OrderSubmission } from '../src/services/prepareOrderSubmission'
 
 const orderId = 'abcdef0123456789abcdef0123456789'
@@ -100,6 +100,36 @@ test('llama fetch sin asociarle las dependencias como contexto', async () => {
     return Response.json({ status: 'completed', orderId })
   }
   expect(await submitOrder(submission, '123', 'token', { settings, storage: storage(), request })).toBe(orderId)
+})
+
+test('informa las etapas reales de carga y confirmación de las fotos', async () => {
+  const progress: OrderSubmissionProgress[] = []
+  const twoPhotos = { ...submission, photos: new Map([
+    [photoId, new Blob(['a'], { type: 'image/png' })],
+    ['c0d0e0f0-1111-4111-8111-000000000004', new Blob(['b'], { type: 'image/png' })],
+  ]) }
+  const request: typeof fetch = async (input) => {
+    const endpoint = new URL(String(input)).pathname.split('/').pop()
+    if (endpoint === 'start-order') return Response.json({ status: 'active' })
+    if (endpoint === 'upload-order-photo') return Response.json({ status: 'ready' })
+    if (endpoint === 'complete-order') return Response.json({ orderId })
+    throw new Error('Solicitud inesperada')
+  }
+  await submitOrder(twoPhotos, '123', 'token', { settings, storage: storage(), request }, (stage) => progress.push(stage))
+  expect(progress).toEqual([
+    { stage: 'starting' },
+    { stage: 'uploading', current: 1, total: 2 },
+    { stage: 'uploading', current: 2, total: 2 },
+    { stage: 'confirming' },
+  ])
+})
+
+test('un envío ya confirmado no anuncia nuevas cargas ni confirmación', async () => {
+  const progress: OrderSubmissionProgress[] = []
+  await submitOrder(submission, '123', 'token', {
+    settings, storage: storage(), request: async () => Response.json({ status: 'completed', orderId }),
+  }, (stage) => progress.push(stage))
+  expect(progress).toEqual([{ stage: 'starting' }])
 })
 
 const savedItems = () => makeItems().map((item) => ({

@@ -44,7 +44,7 @@ test('genera un SVG físico por posición con la foto original y su máscara', a
   expect(svg).toContain('xlink:href="data:image/jpeg;base64,b3JpZ2luYWw="')
   expect(svg).toContain('xlink:href="data:image/png;base64,YQ=="')
   expect(svg).not.toMatch(/<image\b[^>]*\shref="/)
-  expect(svg).toContain('translate(510 245) rotate(15) scale(1.5) translate(-500 -250)')
+  expect(svg).toContain('x="-240" y="-130" width="1500" height="750" transform="rotate(15 510 245)"')
   expect(fetches).toBe(1)
 })
 

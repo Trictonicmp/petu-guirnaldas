@@ -7,6 +7,10 @@ type Dependencies = {
   storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
   request: typeof fetch
 }
+export type OrderSubmissionProgress =
+  | { stage: 'starting' }
+  | { stage: 'uploading'; current: number; total: number }
+  | { stage: 'confirming' }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -76,10 +80,12 @@ export async function submitOrder(
   purchaseNumber: string,
   captchaToken: string,
   deps: Dependencies = { settings: orderBackendSettings(), storage: localStorage, request: fetch },
+  onProgress?: (progress: OrderSubmissionProgress) => void,
 ): Promise<string> {
   const number = purchaseNumber.trim()
   if (!number || number.length > 100 || !captchaToken) throw new Error('Completa el número de pedido y la verificación.')
   const payload = { collectionSlug: 'navidad-2026', purchaseNumber: number, items: submission.items }
+  onProgress?.({ stage: 'starting' })
   const { key, session } = await sessionFor(deps, payload)
   let started: Record<string, unknown>
   try {
@@ -99,12 +105,15 @@ export async function submitOrder(
   }
   if (started.status !== 'active') throw new Error('El servidor devolvió una sesión inválida.')
   const auth = { 'x-request-key': session.requestKey, 'x-session-secret': session.sessionSecret }
+  let current = 0
   for (const [photoId, photo] of submission.photos) {
+    onProgress?.({ stage: 'uploading', current: ++current, total: submission.photos.size })
     const uploaded = await callEndpoint(deps, 'upload-order-photo', {
       method: 'POST', headers: { ...auth, 'x-photo-id': photoId, 'Content-Type': photo.type }, body: photo,
     }, 150000)
     if (uploaded.status !== 'ready') throw new Error('El servidor no confirmó la foto.')
   }
+  onProgress?.({ stage: 'confirming' })
   const completed = await callEndpoint(deps, 'complete-order', {
     method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
