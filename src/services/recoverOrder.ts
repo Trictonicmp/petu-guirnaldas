@@ -6,6 +6,12 @@ import { prepareEditPhoto } from './photoImport'
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
+export class OrderPhotoRecoveryError extends Error {
+  constructor(public positions: number[], cause: unknown) {
+    super('No se pudo cargar una foto del pedido.', { cause })
+  }
+}
+
 async function loadPreview(url: string): Promise<string | undefined> {
   const response = await fetch(url, { signal: AbortSignal.timeout(60000) })
   if (response.status === 404 || response.status === 410) return undefined
@@ -20,6 +26,7 @@ export async function recoverOrder(
   palettes: Palettes,
   supabaseUrl: string,
   preview: (url: string) => Promise<string | undefined> = loadPreview,
+  onPhotoProgress?: (current: number, total: number) => void,
 ): Promise<{ slots: LayeredSlot[]; originalSlots: LayeredSlot[]; photoUrls: (string | undefined)[]; missingPhotos: boolean }> {
   if (!Array.isArray(input)) throw new Error('El pedido guardado no es válido.')
   const photoIds = new Map<string, string>()
@@ -50,7 +57,17 @@ export async function recoverOrder(
   const items = validateSubmittedOrder(converted, templates, palettes, photos)
   const originalSlots = items.map((item) => ({ id: item.id, designId: item.templateId, overrides: item.overrides }))
   const previews = new Map<string, string | undefined>()
-  for (const url of photoIds.keys()) previews.set(url, await preview(url))
+  let current = 0
+  for (const url of photoIds.keys()) {
+    onPhotoProgress?.(++current, photoIds.size)
+    try {
+      previews.set(url, await preview(url))
+    } catch (error) {
+      const positions = items.flatMap((item, index) =>
+        Object.values(item.overrides).some((value) => value.kind === 'photo' && value.url === url) ? [index + 1] : [])
+      throw new OrderPhotoRecoveryError(positions, error)
+    }
+  }
   let missingPhotos = false
   const photoUrls: (string | undefined)[] = []
   const slots = items.map((item) => {

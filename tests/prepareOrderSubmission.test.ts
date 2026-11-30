@@ -45,6 +45,15 @@ test('rechaza originales ausentes, vacíos o demasiado grandes sin modificar el 
   expect(slots).toEqual(before)
 })
 
+test('indica las posiciones que comparten una foto ausente o inválida', async () => {
+  const slots = makeSlots()
+  await expect(prepareOrderSubmission(slots, templates, {}, async () => undefined))
+    .rejects.toThrow('banderines indicados (1, 2, 3, 4, 5, 6, 7, 8, 9, 10)')
+  await expect(prepareOrderSubmission(slots, templates, {}, async () => ({
+    original: new Blob(['x'], { type: 'image/gif' }), previewUrl: '',
+  }))).rejects.toThrow('debe ser JPG, PNG o WebP')
+})
+
 test('rechaza configuraciones no válidas antes de acceder a los originales', async () => {
   const slots = makeSlots()
   slots[0] = null

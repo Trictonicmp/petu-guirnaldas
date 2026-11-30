@@ -19,6 +19,7 @@ import {
   Popover,
   PopoverSurface,
   PopoverTrigger,
+  Spinner,
   useRestoreFocusSource,
   useRestoreFocusTarget,
 } from "@fluentui/react-components";
@@ -45,8 +46,8 @@ import {
 import { buildLayeredWhatsAppMessage } from "../services/garlandMessage";
 import { getWhatsAppUrl } from "../services/whatsapp";
 import { restoreDraftPhotos } from "../services/draftPhotos";
-import { prepareOrderSubmission } from "../services/prepareOrderSubmission";
-import { submitOrder } from "../services/submitOrder";
+import { OrderPreparationError, prepareOrderSubmission } from "../services/prepareOrderSubmission";
+import { OrderSubmissionError, submitOrder } from "../services/submitOrder";
 import { editorRenderContext } from "../services/banderinPreview";
 import { toPalettes } from "../domain/render/fills";
 import { useLayeredGarlandStore } from "../store/layeredGarlandStore";
@@ -108,6 +109,8 @@ export default function App() {
   const [orderError, setOrderError] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
   const [sending, setSending] = useState(false);
+  const [sendingMessage, setSendingMessage] = useState("");
+  const [uploadAnimationError, setUploadAnimationError] = useState(false);
   const [savedOrder, setSavedOrder] = useState<{ url: string; whatsapp: string }>();
   const sendingRef = useRef(false);
   const captchaRef = useRef<HCaptcha>(null);
@@ -290,15 +293,25 @@ export default function App() {
     sendingRef.current = true;
     setSending(true);
     setOrderError("");
+    setSendingMessage(text.preparingOrder);
     try {
       const templates = new Map(Object.entries(imports).map(([id, imported]) => [id, imported.template]));
       const submission = await prepareOrderSubmission(slots, templates, toPalettes(editorRenderContext));
-      const id = await submitOrder(submission, orderNumber, captchaToken);
+      const id = await submitOrder(submission, orderNumber, captchaToken, undefined, (progress) => {
+        if (progress.stage === "starting") setSendingMessage(text.startingOrder);
+        else if (progress.stage === "uploading") setSendingMessage(text.uploadingPhoto(progress.current, progress.total));
+        else setSendingMessage(text.confirmingOrder);
+      });
       const url = new URL(`/navidad-2026/pedido/${id}`, window.location.origin).href;
       const message = `${buildLayeredWhatsAppMessage(orderNumber, slots)}\n\nPedido guardado: ${url}`;
       setSavedOrder({ url, whatsapp: getWhatsAppUrl(message) });
     } catch (error) {
-      setOrderError(error instanceof Error ? `${text.orderSubmitError} ${error.message}` : text.orderSubmitError);
+      if (error instanceof OrderPreparationError || error instanceof OrderSubmissionError) {
+        setOrderError(error.message);
+      } else {
+        console.error("No se pudo preparar o enviar el pedido:", error);
+        setOrderError(text.orderSubmitError);
+      }
     } finally {
       setCaptchaToken("");
       captchaRef.current?.resetCaptcha();
@@ -608,9 +621,11 @@ export default function App() {
                   />
                 </div>
                 {orderError && (
-                  <p className="form-error" role="alert">
-                    {orderError}
-                  </p>
+                  <div className="order-error" role="alert">
+                    <strong>{text.orderErrorTitle}</strong>
+                    <p>{orderError}</p>
+                    <p>{text.orderDraftSafe}</p>
+                  </div>
                 )}
                 <section className="order-summary">
                   <h3>{text.orderSummary}</h3>
@@ -637,8 +652,17 @@ export default function App() {
                     />
                   </div>
                 ) : <p className="form-error" role="alert">{text.captchaMissing}</p>}
-                {sending && <p role="status">{text.savingOrder}</p>}
               </DialogContent>
+              {sending && (
+                <div className="order-submission-progress" role="status" aria-live="polite">
+                  {!uploadAnimationError && <img className="order-upload-animation" src="/assets/animations/upload.gif" alt="" onError={() => {
+                    console.error("No se pudo cargar la animación de subida.");
+                    setUploadAnimationError(true);
+                  }} />}
+                  <Spinner size="small" />
+                  <div><strong>{sendingMessage}</strong><p>{text.savingOrder}</p></div>
+                </div>
+              )}
               <DialogActions>
                 <Button
                   appearance="secondary"

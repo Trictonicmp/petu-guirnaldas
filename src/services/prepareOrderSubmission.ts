@@ -15,6 +15,15 @@ export type OrderSubmission = {
 const MAX_PHOTO_BYTES = 15 * 1024 * 1024
 const PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 
+export class OrderPreparationError extends Error {}
+
+function photoPositions(slots: LayeredSlot[], photoId: string): string {
+  const positions = slots.flatMap((slot, index) =>
+    slot && Object.values(slot.overrides).some((value) => value.kind === 'photo' && value.photoId === photoId)
+      ? [index + 1] : [])
+  return positions.join(', ')
+}
+
 export async function prepareOrderSubmission(
   slots: LayeredSlot[],
   templates: ReadonlyMap<string, Template>,
@@ -22,7 +31,7 @@ export async function prepareOrderSubmission(
   load: typeof loadDraftPhoto = loadDraftPhoto,
 ): Promise<OrderSubmission> {
   const photoIds = new Set<string>()
-  const items = slots.map((slot) => {
+  const items = slots.map((slot, index) => {
     if (!slot) throw new Error('El pedido debe tener 10 posiciones configuradas.')
     const template = templates.get(slot.designId)
     if (!template) throw new Error(`No se encontró el diseño ${slot.designId}.`)
@@ -32,7 +41,7 @@ export async function prepareOrderSubmission(
         overrides[layerId] = structuredClone(override)
         continue
       }
-      if (!override.photoId) throw new Error('Falta el original de una foto. Vuelve a seleccionarla.')
+      if (!override.photoId) throw new OrderPreparationError(`Falta la foto original del banderín ${index + 1}. Cierre esta ventana, edite ese banderín y seleccione la foto de nuevo.`)
       photoIds.add(override.photoId)
       const { photoId, transform, aspect, sourceWidth } = override
       overrides[layerId] = {
@@ -49,11 +58,19 @@ export async function prepareOrderSubmission(
 
   const photos = new Map<string, Blob>()
   for (const id of photoIds) {
-    const saved = await load(id)
-    if (!saved) throw new Error('Falta el original de una foto. Vuelve a seleccionarla.')
-    if (!PHOTO_TYPES.has(saved.original.type)) throw new Error('La foto debe ser JPG, PNG o WebP.')
+    let saved: Awaited<ReturnType<typeof load>>
+    try {
+      saved = await load(id)
+    } catch (error) {
+      console.error('No se pudo leer la foto guardada en el navegador:', error)
+      throw new OrderPreparationError('No se pudieron leer las fotos guardadas en este navegador. Compruebe que el almacenamiento esté disponible y vuelva a intentarlo.')
+    }
+    const positions = photoPositions(slots, id)
+    const action = `Cierre esta ventana y vuelva a seleccionar la foto en los banderines indicados (${positions}).`
+    if (!saved) throw new OrderPreparationError(`Falta una foto original. ${action}`)
+    if (!PHOTO_TYPES.has(saved.original.type)) throw new OrderPreparationError(`La foto de los banderines ${positions} debe ser JPG, PNG o WebP. ${action}`)
     if (!saved.original.size || saved.original.size > MAX_PHOTO_BYTES) {
-      throw new Error('La foto debe tener contenido y pesar como máximo 15 MB.')
+      throw new OrderPreparationError(`La foto de los banderines ${positions} está vacía o supera los 15 MB. ${action}`)
     }
     photos.set(id, saved.original)
   }

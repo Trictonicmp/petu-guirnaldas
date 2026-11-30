@@ -7,8 +7,8 @@ import { toPalettes } from '../domain/render/fills'
 import type { LayeredSlot } from '../domain/garland/layered'
 import { editorRenderContext, loadDesignImports, type DesignImports } from '../services/banderinPreview'
 import { describeLayeredItem } from '../services/garlandMessage'
-import { recoverOrder } from '../services/recoverOrder'
-import { fetchOrder, orderBackendSettings } from '../services/submitOrder'
+import { OrderPhotoRecoveryError, recoverOrder } from '../services/recoverOrder'
+import { fetchOrder, OrderLookupError, orderBackendSettings } from '../services/submitOrder'
 
 type OrderView = {
   slots: LayeredSlot[]
@@ -21,8 +21,10 @@ type OrderView = {
 export default function OrderPage() {
   const { collectionSlug, orderId } = useParams({ from: '/$collectionSlug/pedido/$orderId' })
   const [order, setOrder] = useState<OrderView>()
-  const [error, setError] = useState('')
+  const [error, setError] = useState<{ message: string; retryable: boolean }>()
   const [attempt, setAttempt] = useState(0)
+  const [loadingMessage, setLoadingMessage] = useState<string>(text.loadingOrder)
+  const [slow, setSlow] = useState(false)
   const [exportMessage, setExportMessage] = useState('')
   const [exportError, setExportError] = useState('')
   const exporting = useRef(false)
@@ -30,19 +32,35 @@ export default function OrderPage() {
   useEffect(() => {
     let cancelled = false
     setOrder(undefined)
-    setError('')
+    setError(undefined)
+    setLoadingMessage(text.loadingOrder)
+    setSlow(false)
+    let recovering = false
     void (async () => {
-      if (collectionSlug !== 'navidad-2026') throw new Error('Colección no disponible.')
+      if (collectionSlug !== 'navidad-2026') throw new OrderLookupError(text.recoveredCollectionError, false)
       const settings = orderBackendSettings()
       const [items, imports] = await Promise.all([fetchOrder(orderId, settings), loadDesignImports()])
       const templates = new Map(Object.entries(imports).map(([id, imported]) => [id, imported.template]))
-      const recovered = await recoverOrder(items, templates, toPalettes(editorRenderContext), settings.supabaseUrl)
+      recovering = true
+      const recovered = await recoverOrder(items, templates, toPalettes(editorRenderContext), settings.supabaseUrl, undefined, (current, total) => {
+        if (!cancelled) setLoadingMessage(text.loadingOrderPhotos(current, total))
+      })
       if (!cancelled) setOrder({ ...recovered, imports })
     })().catch((reason: unknown) => {
-      if (!cancelled) setError(reason instanceof Error ? reason.message : text.recoveredError)
+      if (cancelled) return
+      console.error('No se pudo abrir el pedido:', reason)
+      if (reason instanceof OrderLookupError) setError({ message: reason.message, retryable: reason.retryable })
+      else if (reason instanceof OrderPhotoRecoveryError) setError({ message: text.recoveredPhotoError(reason.positions), retryable: true })
+      else setError({ message: recovering ? text.recoveredInvalid : text.recoveredError, retryable: true })
     })
     return () => { cancelled = true }
   }, [collectionSlug, orderId, attempt])
+
+  useEffect(() => {
+    if (order || error) return
+    const timer = window.setTimeout(() => setSlow(true), 10000)
+    return () => window.clearTimeout(timer)
+  }, [order, error, attempt])
 
   useEffect(() => {
     let active = true
@@ -93,18 +111,25 @@ export default function OrderPage() {
         {exportMessage && <p role="status">{exportMessage}</p>}
         {exportError && <p role="alert">{exportError}</p>}
         {error ? (
-          <div role="alert">
-            <p>{error}</p>
-            <Button onClick={() => setAttempt((value) => value + 1)}>{text.retry}</Button>
+          <div className="order-error" role="alert">
+            <strong>{text.recoveredErrorTitle}</strong>
+            <p>{error.message}</p>
+            {error.retryable && <Button onClick={() => setAttempt((value) => value + 1)}>{text.retry}</Button>}
           </div>
-        ) : !order ? <Spinner label="Cargando pedido..." /> : (
+        ) : !order ? (
+          <div className="order-loading" role="status" aria-live="polite">
+            <Spinner label={loadingMessage} />
+            <p>{text.loadingOrderHint}</p>
+            {slow && <p>{text.loadingOrderSlow}</p>}
+          </div>
+        ) : (
           <>
             {order.missingPhotos && <p role="alert">{text.recoveredMissingPhoto}</p>}
             <div className="order-view-grid">
               {order.slots.map((slot, index) => slot && (
                 <article className="order-view-item" key={slot.id}>
                   <h2>{text.itemHeading(index + 1)}</h2>
-                  <BanderinPreviewImage imports={order.imports} designId={slot.designId} overrides={slot.overrides} className="order-view-preview" />
+                  <BanderinPreviewImage imports={order.imports} designId={slot.designId} overrides={slot.overrides} className="order-view-preview" showLoading />
                   <p>{describeLayeredItem(slot)}</p>
                   {order.photoUrls[index] && (
                     <a href={order.photoUrls[index]} target="_blank" rel="noopener noreferrer">{text.recoveredPhoto}</a>
