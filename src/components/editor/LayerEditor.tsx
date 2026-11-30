@@ -412,8 +412,19 @@ export default function LayerEditor({ imports, designId, overrides, header, onDe
       setPhotoError(copy.photoTooLarge)
       return
     }
+    if (!file.size) {
+      setPhotoError(copy.photoReadError)
+      return
+    }
+    let prepared
     try {
-      const prepared = await prepareEditPhoto(file)
+      prepared = await prepareEditPhoto(file)
+    } catch (error: unknown) {
+      console.error('No se pudo abrir la foto:', error)
+      setPhotoError(copy.photoReadError)
+      return
+    }
+    try {
       const photoId = crypto.randomUUID()
       await saveDraftPhoto(photoId, { original: file, previewUrl: prepared.url })
       setOverrides((current) => ({
@@ -421,7 +432,8 @@ export default function LayerEditor({ imports, designId, overrides, header, onDe
         [PHOTO_LAYER_ID]: { kind: 'photo', url: prepared.url, photoId, aspect: prepared.aspect, sourceWidth: prepared.originalWidth, transform: initialPhotoTransform },
       }))
     } catch (error: unknown) {
-      setPhotoError(error instanceof Error ? error.message : copy.photoReadError)
+      console.error('No se pudo guardar la foto:', error)
+      setPhotoError(copy.photoSaveError)
     }
   }
 
@@ -786,7 +798,11 @@ export default function LayerEditor({ imports, designId, overrides, header, onDe
                     className="sphere-file-input"
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
-                    onChange={(event) => void handlePhoto(event.currentTarget.files?.[0])}
+                    onChange={(event) => {
+                      const file = event.currentTarget.files?.[0]
+                      event.currentTarget.value = ''
+                      void handlePhoto(file)
+                    }}
                   />
                   <Toolbar aria-label={copy.photoTools}>
                     <Button appearance="primary" icon={<ImageRegular />} onClick={() => fileInput.current?.click()}>

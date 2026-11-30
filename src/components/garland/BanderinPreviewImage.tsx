@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Spinner } from '@fluentui/react-components'
+import { Button, Spinner } from '@fluentui/react-components'
 import { christmasText } from '../../config/collectionText'
 import { getBanderinPreviewUrl, type DesignImports } from '../../services/banderinPreview'
 import type { Overrides } from '../../domain/template/types'
@@ -17,6 +17,7 @@ export default function BanderinPreviewImage({ imports, designId, overrides, cla
   const [url, setUrl] = useState('')
   const [error, setError] = useState(false)
   const [loadedUrl, setLoadedUrl] = useState('')
+  const [attempt, setAttempt] = useState(0)
   const imported = imports[designId]
   useEffect(() => {
     if (!imported) return
@@ -26,22 +27,39 @@ export default function BanderinPreviewImage({ imports, designId, overrides, cla
         setUrl(next)
         setError(false)
       }
-    }).catch(() => {
+    }).catch((reason: unknown) => {
       if (!cancelled) {
+        console.error('No se pudo generar la vista previa:', reason)
         setUrl('')
         setError(true)
       }
     })
     return () => { cancelled = true }
-  }, [imported, designId, overrides])
+  }, [imported, designId, overrides, attempt])
+
+  if (showLoading && (error || !imported)) {
+    return (
+      <div className={`${className ?? ''} order-preview-error`} role="alert">
+        <p>{imported ? christmasText.previewError : christmasText.previewUnavailable}</p>
+        {imported && <Button size="small" onClick={() => {
+          setLoadedUrl('')
+          setError(false)
+          setAttempt((value) => value + 1)
+        }}>{christmasText.retry}</Button>}
+      </div>
+    )
+  }
 
   if (showLoading && !error && imported) {
     const loading = !url || loadedUrl !== url
     return (
       <div className={`${className ?? ''} order-preview-container`} aria-busy={loading}>
         {loading && <Spinner size="small" label={christmasText.loadingPreview} />}
-        {url && <img src={url} alt="" draggable={false} hidden={loading}
-          onLoad={() => setLoadedUrl(url)} onError={() => setError(true)} />}
+        {url && <img key={attempt} src={url} alt="" draggable={false} hidden={loading}
+          onLoad={() => setLoadedUrl(url)} onError={() => {
+            console.error('No se pudo mostrar la imagen de vista previa.')
+            setError(true)
+          }} />}
       </div>
     )
   }

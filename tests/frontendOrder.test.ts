@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { Template } from '../src/domain/template/types'
-import { recoverOrder } from '../src/services/recoverOrder'
-import { fetchOrder, submitOrder, type OrderSubmissionProgress } from '../src/services/submitOrder'
+import { OrderPhotoRecoveryError, recoverOrder } from '../src/services/recoverOrder'
+import { fetchOrder, OrderLookupError, submitOrder, type OrderSubmissionProgress } from '../src/services/submitOrder'
 import type { OrderSubmission } from '../src/services/prepareOrderSubmission'
 
 const orderId = 'abcdef0123456789abcdef0123456789'
@@ -52,7 +52,7 @@ test('recupera un envío tras perder la respuesta de confirmación sin subir de 
     throw new Error('Solicitud inesperada')
   }
   const deps = { settings, storage: saved, request }
-  await expect(submitOrder(submission, '123', 'token-1', deps)).rejects.toThrow('Se perdió la respuesta.')
+  await expect(submitOrder(submission, '123', 'token-1', deps)).rejects.toThrow('No pudimos confirmar si el pedido se guardó')
   expect(await submitOrder(submission, '123', 'token-2', deps)).toBe(orderId)
   expect(uploads).toBe(1)
   expect(sessions[0].requestKey).toBe(sessions[1].requestKey)
@@ -90,7 +90,7 @@ test('un fallo de almacenamiento no inicia un envío sin clave persistida', asyn
   const failing = { ...storage(), setItem: () => { throw new Error('Almacenamiento bloqueado') } }
   await expect(submitOrder(submission, '123', 'token', {
     settings, storage: failing, request: async () => { called = true; return Response.json({}) },
-  })).rejects.toThrow('Almacenamiento bloqueado')
+  })).rejects.toThrow('Compruebe que el almacenamiento esté disponible')
   expect(called).toBe(false)
 })
 
@@ -132,6 +132,31 @@ test('un envío ya confirmado no anuncia nuevas cargas ni confirmación', async 
   expect(progress).toEqual([{ stage: 'starting' }])
 })
 
+test('identifica las posiciones con una foto rechazada y pide reemplazarla', async () => {
+  const request: typeof fetch = async (input) => String(input).endsWith('/start-order')
+    ? Response.json({ status: 'active' })
+    : Response.json({ error: 'El tipo o la firma de la foto no está permitido.' }, { status: 400 })
+  await expect(submitOrder(submission, '123', 'token', { settings, storage: storage(), request }))
+    .rejects.toThrow('banderines 1, 2, 3, 4, 5, 6, 7, 8, 9, 10')
+  const conflict: typeof fetch = async (input) => String(input).endsWith('/start-order')
+    ? Response.json({ status: 'active' })
+    : Response.json({ error: 'La foto no coincide con la subida anterior.' }, { status: 409 })
+  await expect(submitOrder(submission, '123', 'token', { settings, storage: storage(), request: conflict }))
+    .rejects.toThrow('seleccione de nuevo la foto')
+})
+
+test('explica cómo reintentar un fallo de red y una verificación rechazada', async () => {
+  const disconnected: typeof fetch = async (input) => {
+    if (String(input).endsWith('/start-order')) return Response.json({ status: 'active' })
+    throw new TypeError('Network failure')
+  }
+  await expect(submitOrder(submission, '123', 'token', { settings, storage: storage(), request: disconnected }))
+    .rejects.toThrow('Revise su conexión. Complete nuevamente la verificación')
+  const rejected: typeof fetch = async () => Response.json({ error: 'No se pudo validar hCaptcha.' }, { status: 403 })
+  await expect(submitOrder(submission, '123', 'token', { settings, storage: storage(), request: rejected }))
+    .rejects.toThrow('No se pudo validar la verificación. Complete nuevamente')
+})
+
 const savedItems = () => makeItems().map((item) => ({
   ...item, overrides: { 'photo-foto': {
     kind: 'photo', url: photoUrl, transform: { x: 0, y: 0, scale: 1, rotation: 0 },
@@ -164,8 +189,27 @@ test('rechaza referencias externas, versiones desconocidas y errores de carga', 
   const unknownVersion = savedItems()
   unknownVersion[0].version = 2
   await expect(recoverOrder(unknownVersion, templates, {}, settings.supabaseUrl)).rejects.toThrow()
-  await expect(recoverOrder(savedItems(), templates, {}, settings.supabaseUrl, async () => {
+  const failingPhoto = recoverOrder(savedItems(), templates, {}, settings.supabaseUrl, async () => {
     throw new Error('Red no disponible')
-  })).rejects.toThrow('Red no disponible')
+  })
+  await expect(failingPhoto).rejects.toBeInstanceOf(OrderPhotoRecoveryError)
+  await expect(failingPhoto).rejects.toMatchObject({ positions: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] })
   await expect(fetchOrder('invalid', settings, async () => Response.json({}))).rejects.toThrow('no es válido')
+})
+
+test('indica el progreso real de fotos distintas sin contar duplicados', async () => {
+  const items = savedItems()
+  items[1].overrides['photo-foto'].url = photoUrl.replace('000000000003.png', '000000000004.png')
+  const progress: [number, number][] = []
+  await recoverOrder(items, new Map([[template.id, template]]), {}, settings.supabaseUrl,
+    async () => 'data:image/png;base64,preview', (current, total) => progress.push([current, total]))
+  expect(progress).toEqual([[1, 2], [2, 2]])
+})
+
+test('distingue enlaces ausentes de fallos de conexión al consultar un pedido', async () => {
+  const missing = fetchOrder(orderId, settings, async () => new Response(null, { status: 404 }))
+  await expect(missing).rejects.toBeInstanceOf(OrderLookupError)
+  await expect(missing).rejects.toMatchObject({ retryable: false })
+  const disconnected = fetchOrder(orderId, settings, async () => { throw new TypeError('Network failure') })
+  await expect(disconnected).rejects.toMatchObject({ retryable: true, message: expect.stringContaining('Revise su conexión') })
 })

@@ -18,6 +18,7 @@ test('indica que se está preparando la vista previa cuando se solicita', () => 
 
 test('avisa de un diseño ausente en lugar de cargar indefinidamente', () => {
   const markup = renderToStaticMarkup(<BanderinPreviewImage imports={imports} designId="missing" overrides={{}} showLoading />)
-  expect(markup).toContain('Vista previa no disponible')
+  expect(markup).toContain('El diseño de esta vista previa no está disponible')
+  expect(markup).toContain('Contacte a Petu')
   expect(markup).not.toContain('aria-busy="true"')
 })

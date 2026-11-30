@@ -22,6 +22,30 @@ class EndpointError extends Error {
   constructor(public status: number, message: string) { super(message) }
 }
 
+export class OrderSubmissionError extends Error {}
+
+function submissionFailure(error: unknown, stage: 'starting' | 'uploading' | 'confirming', positions = ''): OrderSubmissionError {
+  console.error(`Error al enviar el pedido (${stage}):`, error)
+  const verify = 'Complete nuevamente la verificación y vuelva a guardar el pedido.'
+  if (error instanceof EndpointError) {
+    if (error.status === 429) return new OrderSubmissionError(`Se alcanzó el límite de intentos. Espere un momento; después ${verify.toLowerCase()}`)
+    if (stage === 'starting' && error.status === 403) return new OrderSubmissionError(`No se pudo validar la verificación. ${verify}`)
+    if (stage === 'uploading' && (error.status === 413 ||
+      (error.status === 400 && ['El tipo o la firma de la foto no está permitido.', 'La foto debe tener contenido y pesar como máximo 15 MB.'].includes(error.message)))) {
+      return new OrderSubmissionError(`La foto de los banderines ${positions} no es válida o supera los 15 MB. Cierre esta ventana y seleccione una imagen JPG, PNG o WebP válida en esos banderines.`)
+    }
+    if (stage === 'uploading' && error.status === 409 && error.message === 'La foto no coincide con la subida anterior.') {
+      return new OrderSubmissionError(`La foto de los banderines ${positions} no coincide con la del intento anterior. Cierre esta ventana y seleccione de nuevo la foto en esos banderines.`)
+    }
+    if (error.status >= 400 && error.status < 500) {
+      return new OrderSubmissionError(`El servidor rechazó el envío (${error.status}). ${error.message} Si vuelve a ocurrir, contacte a Petu sin borrar su diseño.`)
+    }
+  }
+  if (stage === 'confirming') return new OrderSubmissionError(`No pudimos confirmar si el pedido se guardó. No cambie su diseño ni número de pedido; ${verify.toLowerCase()} Así podremos recuperar el envío anterior.`)
+  const problem = stage === 'uploading' ? `No se pudo subir la foto de los banderines ${positions}.` : 'No se pudo iniciar el envío.'
+  return new OrderSubmissionError(`${problem} Revise su conexión. ${verify}`)
+}
+
 export function orderBackendSettings(): Settings {
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
   const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -86,7 +110,14 @@ export async function submitOrder(
   if (!number || number.length > 100 || !captchaToken) throw new Error('Completa el número de pedido y la verificación.')
   const payload = { collectionSlug: 'navidad-2026', purchaseNumber: number, items: submission.items }
   onProgress?.({ stage: 'starting' })
-  const { key, session } = await sessionFor(deps, payload)
+  let key: string
+  let session: Session
+  try {
+    ({ key, session } = await sessionFor(deps, payload))
+  } catch (error) {
+    console.error('No se pudo preparar la sesión de envío:', error)
+    throw new OrderSubmissionError('No se pudo preparar el envío en este navegador. Compruebe que el almacenamiento esté disponible y vuelva a intentarlo; si continúa, contacte a Petu sin borrar su diseño.')
+  }
   let started: Record<string, unknown>
   try {
     started = await callEndpoint(deps, 'start-order', {
@@ -96,9 +127,9 @@ export async function submitOrder(
   } catch (error) {
     if (error instanceof EndpointError && error.status === 409 && error.message === 'El envío expiró. Inicia uno nuevo.') {
       deps.storage.removeItem(key)
-      throw new Error('El envío anterior expiró. Completa la verificación para iniciar uno nuevo.')
+      throw new OrderSubmissionError('El envío anterior expiró. Complete nuevamente la verificación y guarde el pedido para iniciar uno nuevo.')
     }
-    throw error
+    throw submissionFailure(error, 'starting')
   }
   if (started.status === 'completed' && typeof started.orderId === 'string' && orderIdPattern.test(started.orderId)) {
     return started.orderId
@@ -108,33 +139,58 @@ export async function submitOrder(
   let current = 0
   for (const [photoId, photo] of submission.photos) {
     onProgress?.({ stage: 'uploading', current: ++current, total: submission.photos.size })
-    const uploaded = await callEndpoint(deps, 'upload-order-photo', {
-      method: 'POST', headers: { ...auth, 'x-photo-id': photoId, 'Content-Type': photo.type }, body: photo,
-    }, 150000)
-    if (uploaded.status !== 'ready') throw new Error('El servidor no confirmó la foto.')
+    const positions = submission.items.flatMap((item, index) =>
+      Object.values(item.overrides).some((override) => override.kind === 'photo' && override.photoId === photoId)
+        ? [index + 1] : []).join(', ')
+    try {
+      const uploaded = await callEndpoint(deps, 'upload-order-photo', {
+        method: 'POST', headers: { ...auth, 'x-photo-id': photoId, 'Content-Type': photo.type }, body: photo,
+      }, 150000)
+      if (uploaded.status !== 'ready') throw new Error('El servidor no confirmó la foto.')
+    } catch (error) {
+      throw submissionFailure(error, 'uploading', positions)
+    }
   }
   onProgress?.({ stage: 'confirming' })
-  const completed = await callEndpoint(deps, 'complete-order', {
-    method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  }, 20000)
-  if (typeof completed.orderId !== 'string' || !orderIdPattern.test(completed.orderId)) {
-    throw new Error('El servidor no confirmó el pedido.')
+  try {
+    const completed = await callEndpoint(deps, 'complete-order', {
+      method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }, 20000)
+    if (typeof completed.orderId !== 'string' || !orderIdPattern.test(completed.orderId)) {
+      throw new Error('El servidor no confirmó el pedido.')
+    }
+    return completed.orderId
+  } catch (error) {
+    throw submissionFailure(error, 'confirming')
   }
-  return completed.orderId
+}
+
+export class OrderLookupError extends Error {
+  constructor(message: string, public retryable: boolean, cause?: unknown) { super(message, { cause }) }
 }
 
 export async function fetchOrder(id: string, settings: Settings = orderBackendSettings(), request: typeof fetch = fetch): Promise<unknown> {
-  if (!/^(?:[0-9a-f]{16}|[0-9a-f]{32})$/.test(id)) throw new Error('El enlace del pedido no es válido.')
+  if (!/^(?:[0-9a-f]{16}|[0-9a-f]{32})$/.test(id)) throw new OrderLookupError('El enlace del pedido no es válido. Revise que esté completo o solicite el enlace nuevamente.', false)
   const url = new URL('/functions/v1/get-order', settings.supabaseUrl)
   url.searchParams.set('id', id)
-  const response = await request(url, {
-    headers: { apikey: settings.anonKey, Authorization: `Bearer ${settings.anonKey}` },
-    signal: AbortSignal.timeout(20000),
-  })
-  if (response.status === 404) throw new Error('No se encontró el pedido.')
-  if (!response.ok) throw new Error('No se pudo cargar el pedido. Inténtalo de nuevo.')
-  const data: unknown = await response.json()
-  if (!isRecord(data) || !Array.isArray(data.items)) throw new Error('La respuesta del pedido no es válida.')
+  let response: Response
+  try {
+    response = await request(url, {
+      headers: { apikey: settings.anonKey, Authorization: `Bearer ${settings.anonKey}` },
+      signal: AbortSignal.timeout(20000),
+    })
+  } catch (error) {
+    throw new OrderLookupError('No se pudo conectar para consultar el pedido. Revise su conexión y vuelva a intentarlo.', true, error)
+  }
+  if (response.status === 404) throw new OrderLookupError('No se encontró el pedido. Revise el enlace o solicítelo nuevamente.', false)
+  if (!response.ok) throw new OrderLookupError('No se pudo consultar el pedido. Vuelva a intentarlo; si continúa, contacte a Petu.', true)
+  let data: unknown
+  try {
+    data = await response.json()
+  } catch (error) {
+    throw new OrderLookupError('La respuesta del pedido no es válida. Vuelva a intentarlo; si continúa, contacte a Petu.', true, error)
+  }
+  if (!isRecord(data) || !Array.isArray(data.items)) throw new OrderLookupError('La respuesta del pedido no es válida. Vuelva a intentarlo; si continúa, contacte a Petu.', true)
   return data.items
 }
